@@ -5,6 +5,7 @@
 #include "ArboreTehnologic.h"
 #include "Arcas.h"
 #include "Armata.h"
+#include "Cavaler.h"
 #include "Exceptii.h"
 #include "Harta.h"
 #include "Joc.h"
@@ -14,7 +15,6 @@
 #include "Tehnologie.h"
 #include "Unitate.h"
 #include "Vreme.h"
-#include "Cavaler.h"
 
 #define TEST_ASSERT(expr)                                                            \
     if (!(expr)) {                                                                   \
@@ -98,7 +98,7 @@ int main() {
 
     Armata aIncarcata("Legiunea Test", "assets/demons.json", 150, Punct2D<int>(0, 0), 1);
     TEST_ASSERT(aIncarcata.incarcaTrupeInitiale());
-    TEST_ASSERT(aIncarcata.getNumarUnitati() == 2U);
+    TEST_ASSERT(aIncarcata.getNumarUnitati() == 3U);
     TEST_ASSERT(aIncarcata.getCostMag() > 0);
     TEST_ASSERT(verificaAfisare(aIncarcata));
 
