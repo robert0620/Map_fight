@@ -55,3 +55,26 @@ void Tehnologie::deblocheaza() {
         progresCurent = costStiinta;
     }
 }
+
+std::ostream& operator<<(std::ostream& os, const Tehnologie& tehnologie) {
+    os << "Tehnologie [" << tehnologie.id << "] " << tehnologie.nume
+       << " (Progres:" << tehnologie.progresCurent << "/" << tehnologie.costStiinta
+       << ", Deblocata:" << (tehnologie.deblocata ? "DA" : "NU")
+       << ", Bonus HP:+" << tehnologie.bonusViata
+       << ", ATK:+" << tehnologie.bonusAtac
+       << ", Raza:+" << tehnologie.bonusRaza
+       << ", Vindecare:+" << tehnologie.bonusVindecare
+       << ", Conversie:" << (tehnologie.deblocheazaConversia ? "DA" : "NU")
+       << ", Reducere:" << tehnologie.reducereCostProcent << "%";
+    if (!tehnologie.cerinte.empty()) {
+        os << ", Cerinte:";
+        for (std::size_t i = 0; i < tehnologie.cerinte.size(); ++i) {
+            if (i > 0) {
+                os << ", ";
+            }
+            os << tehnologie.cerinte[i];
+        }
+    }
+    os << ")";
+    return os;
+}

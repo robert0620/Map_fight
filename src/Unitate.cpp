@@ -1,27 +1,92 @@
 #include "Unitate.h"
+#include "Exceptii.h"
 #include <algorithm>
 #include <cmath>
+#include <nlohmann/json.hpp>
 
-Unitate::Unitate(const std::string& nume, int viata, int atac, int raza, int cost,
-                 const Punct2D<int>& startPoz, int id_jucator)
-    : nume(nume),
-      viata(viata),
-      viataMaxima(viata),
-      atac(atac),
-      raza(raza),
-      cost(cost),
+int Unitate::totalUnitatiCreate = 0;
+int Unitate::unitatiActive = 0;
+
+std::map<std::string, Unitate::CreatorUnitate>& Unitate::getRegistru() {
+    static std::map<std::string, CreatorUnitate> registru;
+    return registru;
+}
+
+Unitate::Unitate(const std::string& numeInit, int viataInit, int atacInit, int razaInit, int costInit,
+                 const Punct2D<int>& startPoz, int idJucatorInit)
+    : nume(numeInit),
+      viata(viataInit),
+      viataMaxima(viataInit),
+      atac(atacInit),
+      raza(razaInit),
+      cost(costInit),
       pozitie(startPoz),
       xp(0),
       rang(Rang::RECRUT),
-      id_jucator(id_jucator),
+      idJucator(idJucatorInit),
       bonusViataAplicat(0),
       bonusAtacAplicat(0),
       bonusRazaAplicat(0),
       deplasatInTura(false),
-      actionatInTura(false) {}
+      actionatInTura(false) {
+        if (nume.empty() || viata <= 0 || atac < 0 || raza < 1 || cost < 0) {
+            throw ExceptieDateJoc("Unitate", "statistici invalide la initializarea unitatii");
+        }
+        ++totalUnitatiCreate;
+        ++unitatiActive;
+    }
 
-std::unique_ptr<Unitate> Unitate::cloneaza() const {
-    return std::make_unique<Unitate>(*this);
+Unitate::Unitate(const Unitate& alta)
+    : nume(alta.nume),
+      viata(alta.viata),
+      viataMaxima(alta.viataMaxima),
+      atac(alta.atac),
+      raza(alta.raza),
+      cost(alta.cost),
+      pozitie(alta.pozitie),
+      xp(alta.xp),
+      rang(alta.rang),
+      idJucator(alta.idJucator),
+      bonusViataAplicat(alta.bonusViataAplicat),
+      bonusAtacAplicat(alta.bonusAtacAplicat),
+      bonusRazaAplicat(alta.bonusRazaAplicat),
+      deplasatInTura(alta.deplasatInTura),
+      actionatInTura(alta.actionatInTura) {
+    ++totalUnitatiCreate;
+    ++unitatiActive;
+}
+
+Unitate::~Unitate() {
+    --unitatiActive;
+}
+
+bool Unitate::inregistreazaTip(const std::string& tip, CreatorUnitate creator) {
+    getRegistru()[tip] = std::move(creator);
+    return true;
+}
+
+std::unique_ptr<Unitate> Unitate::creeazaDinJson(const nlohmann::json& date, const Punct2D<int>& poz, int idJucatorInit) {
+    if (!date.is_object() || !date.contains("tip") || !date.contains("nume") ||
+        !date.contains("viata") || !date.contains("atac") || !date.contains("raza") || !date.contains("cost")) {
+        return nullptr;
+    }
+
+    const std::string tip = date.at("tip").get<std::string>();
+    const auto& registru = getRegistru();
+    auto it = registru.find(tip);
+    if (it == registru.end()) {
+        return nullptr;
+    }
+
+    return it->second(date, poz, idJucatorInit);
+}
+
+int Unitate::getTotalUnitatiCreate() {
+    return totalUnitatiCreate;
+}
+
+int Unitate::getUnitatiActive() {
+    return unitatiActive;
 }
 
 const std::string& Unitate::getNume() const {
@@ -34,16 +99,6 @@ int Unitate::getViata() const {
 
 int Unitate::getViataMaxima() const {
     return viataMaxima;
-}
-
-void Unitate::setViata(int viataNoua) {
-    if (viataNoua > viataMaxima) {
-        this->viata = viataMaxima;
-    } else if (viataNoua < 0) {
-        this->viata = 0;
-    } else {
-        this->viata = viataNoua;
-    }
 }
 
 int Unitate::getAtac() const {
@@ -62,20 +117,37 @@ const Punct2D<int>& Unitate::getPozitie() const {
     return pozitie;
 }
 
-void Unitate::setPozitie(const Punct2D<int>& nouaPoz) {
-    pozitie = nouaPoz;
+int Unitate::getIdJucator() const {
+    return idJucator;
+}
+
+std::string Unitate::getNumeRang() const {
+    switch (rang) {
+        case Rang::RECRUT: return "Recrut";
+        case Rang::VETERAN: return "Veteran";
+        case Rang::ELITA: return "Elita";
+        default: return "Necunoscut";
+    }
 }
 
 bool Unitate::esteVie() const {
     return viata > 0;
 }
 
-int Unitate::getIdJucator() const {
-    return id_jucator;
+bool Unitate::esteLaViataMaxima() const {
+    return viata >= viataMaxima;
 }
 
-void Unitate::setIdJucator(int idNou) {
-    this->id_jucator = idNou;
+bool Unitate::esteAliatCu(const Unitate& alta) const {
+    return idJucator == alta.idJucator;
+}
+
+int Unitate::distantaManhattanFataDe(const Punct2D<int>& tinta) const {
+    return std::abs(pozitie.getX() - tinta.getX()) + std::abs(pozitie.getY() - tinta.getY());
+}
+
+bool Unitate::esteInRazaDeAtac(const Unitate& tinta) const {
+    return distantaManhattanFataDe(tinta.getPozitie()) <= raza;
 }
 
 bool Unitate::sePoateDeplasa() const {
@@ -86,8 +158,13 @@ bool Unitate::poateActiona() const {
     return esteVie() && !actionatInTura;
 }
 
-void Unitate::marcheazaDeplasat() {
+void Unitate::deplaseazaLa(const Punct2D<int>& nouaPoz) {
+    pozitie = nouaPoz;
     deplasatInTura = true;
+}
+
+void Unitate::schimbaFactiune(int idNou) {
+    idJucator = idNou;
 }
 
 void Unitate::marcheazaActionat() {
@@ -120,24 +197,19 @@ void Unitate::sincronizeazaBonusuriTech(int totalBonusViata, int totalBonusAtac,
     }
 }
 
-std::string Unitate::getSimbolVisual() const {
-    return "⚔️";
-}
-
-bool Unitate::esteMag() const {
-    return false;
-}
-
-bool Unitate::vindecaAliat(Unitate&) {
-    return false;
-}
-
-bool Unitate::convertesteInamic(Unitate&) {
-    return false;
-}
-
 void Unitate::primesteDaune(int daune) {
-    viata = std::max(0, viata - daune);
+    if (daune <= 0) {
+        return;
+    }
+    int dauneFinale = std::max(0, ajusteazaDaunePrimite(daune));
+    viata = std::max(0, viata - dauneFinale);
+}
+
+void Unitate::primesteVindecare(int cantitate) {
+    if (!esteVie() || cantitate <= 0) {
+        return;
+    }
+    viata = std::min(viataMaxima, viata + cantitate);
 }
 
 void Unitate::verificaPromovare() {
@@ -159,25 +231,18 @@ void Unitate::castigaXP(int cantitate) {
     verificaPromovare();
 }
 
-int Unitate::calculeazaPutereAtac(double modificatorVreme) const {
-    if (raza > 1) {
-        return static_cast<int>(std::round(atac * modificatorVreme));
-    }
-    return atac;
+int Unitate::calculeazaPutereAtac(double modificatorVreme, int distantaTinta) const {
+    return std::max(1, calculeazaDauneSpecifice(modificatorVreme, distantaTinta));
 }
 
-std::string Unitate::getNumeRang() const {
-    switch (rang) {
-        case Rang::RECRUT: return "Recrut";
-        case Rang::VETERAN: return "Veteran";
-        case Rang::ELITA: return "Elita";
-        default: return "Necunoscut";
-    }
+std::string Unitate::getSimbolVisual() const {
+    return simbolVisual();
 }
 
 std::ostream& operator<<(std::ostream& os, const Unitate& u) {
-    os << u.getSimbolVisual() << " " << u.nume << " [" << u.getNumeRang() << ", XP:" << u.xp
+    os << u.simbolVisual() << " " << u.nume << " [" << u.getNumeRang() << ", XP:" << u.xp
        << ", HP:" << u.viata << "/" << u.viataMaxima << ", ATK:" << u.atac
        << ", Raza:" << u.raza << ", Poz:" << u.pozitie << "]";
+    u.afiseazaDetalii(os);
     return os;
 }

@@ -1,10 +1,18 @@
 #include "ArboreTehnologic.h"
+#include "Exceptii.h"
 #include "Mag.h"
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <nlohmann/json.hpp>
 
 ArboreTehnologic::ArboreTehnologic() : tehnologieInCercetare("") {}
+
+ArboreTehnologic::ArboreTehnologic(const std::string& caleFisier)
+    : tehnologieInCercetare("") {
+    if (!incarcaDinFisier(caleFisier)) {
+        throw ExceptieDateJoc(caleFisier, "nu s-a putut deschide sau parsa arborele tehnologic");
+    }
+}
 
 bool ArboreTehnologic::incarcaDinFisier(const std::string& caleFisier) {
     std::ifstream fisier(caleFisier);
@@ -18,11 +26,13 @@ bool ArboreTehnologic::incarcaDinFisier(const std::string& caleFisier) {
     }
 
     tehnologii.clear();
+    tehnologieInCercetare.clear();
+
     for (const auto& item : date) {
         Tehnologie tech(
             item.value("id", ""),
             item.value("nume", ""),
-            item.value("cost", 50)
+            item.value("cost", 0)
         );
         tech.seteazaBonusuriLupta(
             item.value("bonusViata", 0),
@@ -49,37 +59,12 @@ bool ArboreTehnologic::incarcaDinFisier(const std::string& caleFisier) {
     return !tehnologii.empty();
 }
 
-void ArboreTehnologic::initializeazaArborePolytopia() {
-    if (incarcaDinFisier("assets/tehnologii.json")) {
-        return;
+bool ArboreTehnologic::initializeazaArborePolytopia(const std::string& caleFisier) {
+    if (!incarcaDinFisier(caleFisier)) {
+        std::cerr << "Eroare: nu s-au putut incarca tehnologiile din " << caleFisier << "\n";
+        return false;
     }
-
-    Tehnologie catarare("TECH_CATARARE", "Catarare", 50);
-    catarare.seteazaBonusuriLupta(0, 0, 1);
-
-    Tehnologie meditatie("TECH_MEDITATIE", "Meditatie", 80);
-    meditatie.seteazaBonusuriLupta(10, 0, 0);
-    meditatie.seteazaEfecteMagice(15, false, 0);
-
-    Tehnologie filozofie("TECH_FILOZOFIE", "Filozofie", 130);
-    filozofie.seteazaEfecteMagice(20, true, 20);
-
-    Tehnologie minerit("TECH_MINERIT", "Minerit", 80);
-    minerit.seteazaBonusuriLupta(5, 5, 0);
-
-    Tehnologie fierarie("TECH_FIERARIE", "Fierarie", 130);
-    fierarie.seteazaBonusuriLupta(15, 12, 0);
-
-    adaugaTehnologie(catarare);
-    adaugaTehnologie(meditatie);
-    adaugaTehnologie(filozofie);
-    adaugaTehnologie(minerit);
-    adaugaTehnologie(fierarie);
-
-    seteazaDependenta("TECH_MEDITATIE", "TECH_CATARARE");
-    seteazaDependenta("TECH_FILOZOFIE", "TECH_MEDITATIE");
-    seteazaDependenta("TECH_MINERIT", "TECH_CATARARE");
-    seteazaDependenta("TECH_FIERARIE", "TECH_MINERIT");
+    return true;
 }
 
 void ArboreTehnologic::adaugaTehnologie(const Tehnologie& tech) {
@@ -155,13 +140,19 @@ void ArboreTehnologic::proceseazaTura(int puncteStiintaGenerate) {
         return;
     }
 
-    Tehnologie& tech = tehnologii.at(tehnologieInCercetare);
+    auto it = tehnologii.find(tehnologieInCercetare);
+    if (it == tehnologii.end()) {
+        tehnologieInCercetare.clear();
+        return;
+    }
+
+    Tehnologie& tech = it->second;
     int costEfectiv = calculeazaCostEfectiv(tehnologieInCercetare);
 
     tech.adaugaProgres(puncteStiintaGenerate);
     if (tech.getProgres() >= costEfectiv) {
         tech.deblocheaza();
-        tehnologieInCercetare = "";
+        tehnologieInCercetare.clear();
     }
 }
 
@@ -239,4 +230,16 @@ void ArboreTehnologic::afiseazaStatusCercetare() const {
               << ", Raza: +" << getBonusRazaTotal()
               << ", Vindecare Mag: +" << getBonusVindecareTotal()
               << ", Conversie: " << (areAbilitateConversie() ? "DA" : "NU") << "\n";
+}
+
+std::ostream& operator<<(std::ostream& os, const ArboreTehnologic& arbore) {
+    os << "Arbore tehnologic";
+    if (!arbore.tehnologieInCercetare.empty()) {
+        os << " [In cercetare: " << arbore.tehnologieInCercetare << "]";
+    }
+    os << ":\n";
+    for (const auto& [id, tehnologie] : arbore.tehnologii) {
+        os << "  " << tehnologie << "\n";
+    }
+    return os;
 }

@@ -1,9 +1,9 @@
 #ifndef ARBORE_TEHNOLOGIC_H
 #define ARBORE_TEHNOLOGIC_H
 
-#include <string>
+#include <iostream>
 #include <map>
-#include <vector>
+#include <string>
 #include "Tehnologie.h"
 #include "Unitate.h"
 
@@ -14,9 +14,10 @@ private:
 
 public:
     ArboreTehnologic();
+    explicit ArboreTehnologic(const std::string& caleFisier);
 
     bool incarcaDinFisier(const std::string& caleFisier);
-    void initializeazaArborePolytopia();
+    bool initializeazaArborePolytopia(const std::string& caleFisier = "assets/tehnologii.json");
     void adaugaTehnologie(const Tehnologie& tech);
     void seteazaDependenta(const std::string& idTech, const std::string& idCerinta);
 
@@ -37,6 +38,8 @@ public:
 
     void afiseazaTehnologiiDisponibile() const;
     void afiseazaStatusCercetare() const;
+
+    friend std::ostream& operator<<(std::ostream& os, const ArboreTehnologic& arbore);
 };
 
 #endif

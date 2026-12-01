@@ -1,13 +1,33 @@
 #include "Mag.h"
-#include <iostream>
+#include <algorithm>
 #include <cmath>
+#include <nlohmann/json.hpp>
 
-Mag::Mag(const std::string& nume, int viata, int atac, int raza, int cost,
-         const Punct2D<int>& startPoz, int id_jucator, int putereVindecare, bool conversieActiva)
-    : Unitate(nume, viata, atac, raza, cost, startPoz, id_jucator),
-      putereVindecareBaza(putereVindecare),
+const bool Mag::inregistrat = Unitate::inregistreazaTip(
+    "mag",
+    [](const nlohmann::json& date, const Punct2D<int>& poz, int idJucatorInit) -> std::unique_ptr<Unitate> {
+        return std::make_unique<Mag>(
+            date.at("nume").get<std::string>(),
+            date.at("viata").get<int>(),
+            date.at("atac").get<int>(),
+            date.at("raza").get<int>(),
+            date.at("cost").get<int>(),
+            poz,
+            idJucatorInit,
+            date.value("putereVindecare", 25),
+            false
+        );
+    }
+);
+
+Mag::Mag(const std::string& numeInit, int viataInit, int atacInit, int razaInit, int costInit,
+         const Punct2D<int>& startPoz, int idJucatorInit, int putereVindecareInit, bool conversieActivaInit)
+    : Unitate(numeInit, viataInit, atacInit, razaInit, costInit, startPoz, idJucatorInit),
+      putereVindecareBaza(putereVindecareInit),
       bonusVindecareAplicat(0),
-      conversieActiva(conversieActiva) {}
+      conversieActiva(conversieActivaInit) {
+    static_cast<void>(inregistrat);
+}
 
 std::unique_ptr<Unitate> Mag::cloneaza() const {
     return std::make_unique<Mag>(*this);
@@ -28,64 +48,52 @@ void Mag::setConversieActiva(bool activa) {
 }
 
 bool Mag::vindeca(Unitate& aliat) {
-    if (!this->poateActiona() || !aliat.esteVie()) {
+    if (!poateActiona() || !aliat.esteVie() || !esteAliatCu(aliat)) {
         return false;
     }
 
-    if (this->getIdJucator() != aliat.getIdJucator()) {
+    int dx = std::abs(getPozitie().getX() - aliat.getPozitie().getX());
+    int dy = std::abs(getPozitie().getY() - aliat.getPozitie().getY());
+    if (dx > getRaza() || dy > getRaza() || aliat.esteLaViataMaxima()) {
         return false;
     }
 
-    int dx = std::abs(this->getPozitie().getX() - aliat.getPozitie().getX());
-    int dy = std::abs(this->getPozitie().getY() - aliat.getPozitie().getY());
-
-    if (dx > this->getRaza() || dy > this->getRaza()) {
-        return false;
-    }
-
-    if (aliat.getViata() >= aliat.getViataMaxima()) {
-        return false;
-    }
-
-    int viataInainte = aliat.getViata();
-    aliat.setViata(viataInainte + getPutereVindecare());
-    this->marcheazaActionat();
+    aliat.primesteVindecare(getPutereVindecare());
+    marcheazaActionat();
     return true;
 }
 
 bool Mag::converteste(Unitate& inamic) {
-    if (!conversieActiva || !this->poateActiona() || !inamic.esteVie()) {
+    if (!conversieActiva || !poateActiona() || !inamic.esteVie() || esteAliatCu(inamic)) {
         return false;
     }
 
-    if (this->getIdJucator() == inamic.getIdJucator()) {
-        return false;
-    }
-
-    int dx = std::abs(this->getPozitie().getX() - inamic.getPozitie().getX());
-    int dy = std::abs(this->getPozitie().getY() - inamic.getPozitie().getY());
-
+    int dx = std::abs(getPozitie().getX() - inamic.getPozitie().getX());
+    int dy = std::abs(getPozitie().getY() - inamic.getPozitie().getY());
     if (dx > 1 || dy > 1) {
         return false;
     }
 
-    inamic.setIdJucator(this->getIdJucator());
-    this->marcheazaActionat();
+    inamic.schimbaFactiune(getIdJucator());
+    marcheazaActionat();
     return true;
 }
 
-std::string Mag::getSimbolVisual() const {
-    return "🧙";
+int Mag::calculeazaDauneSpecifice(double modificatorVreme, int) const {
+    double factorMagic = 0.5 + (0.5 * modificatorVreme);
+    return static_cast<int>(std::round(getAtac() * factorMagic));
 }
 
-bool Mag::esteMag() const {
-    return true;
+int Mag::ajusteazaDaunePrimite(int daune) const {
+    int scutMagic = getPutereVindecare() / 5;
+    return std::max(1, daune - scutMagic);
 }
 
-bool Mag::vindecaAliat(Unitate& aliat) {
-    return vindeca(aliat);
+std::string Mag::simbolVisual() const {
+    return "[M]";
 }
 
-bool Mag::convertesteInamic(Unitate& inamic) {
-    return converteste(inamic);
+void Mag::afiseazaDetalii(std::ostream& os) const {
+    os << " [Tip:Mag, Vindecare:" << getPutereVindecare()
+       << ", Conversie:" << (conversieActiva ? "DA" : "NU") << "]";
 }

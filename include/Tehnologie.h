@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <iostream>
 
 class Tehnologie {
 private:
@@ -43,6 +44,8 @@ public:
     void adaugaCerinta(const std::string& idCerinta);
     void adaugaProgres(int puncte);
     void deblocheaza();
+
+    friend std::ostream& operator<<(std::ostream& os, const Tehnologie& tehnologie);
 };
 
 #endif

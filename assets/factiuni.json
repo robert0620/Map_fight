@@ -1,0 +1,22 @@
+[
+  {
+    "nume": "Legiunea Demonica",
+    "fisier": "assets/demons.json",
+    "aurInitial": 150
+  },
+  {
+    "nume": "Clanul Piticilor",
+    "fisier": "assets/dwarfs.json",
+    "aurInitial": 150
+  },
+  {
+    "nume": "Alianta Elfica",
+    "fisier": "assets/elves.json",
+    "aurInitial": 150
+  },
+  {
+    "nume": "Hoarda Orcilor",
+    "fisier": "assets/orcs.json",
+    "aurInitial": 150
+  }
+]

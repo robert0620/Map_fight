@@ -56,20 +56,26 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         include/Punct2D.h
         include/Vreme.h
         include/Unitate.h
+        include/Soldat.h
+        include/Arcas.h
+        include/Mag.h
         include/Armata.h
         include/Harta.h
         include/Joc.h
+        include/Tehnologie.h
+        include/ArboreTehnologic.h
         src/Vreme.cpp
         src/Unitate.cpp
+        src/Soldat.cpp
+        src/Arcas.cpp
+        src/Mag.cpp
         src/Armata.cpp
         src/Harta.cpp
         src/Joc.cpp
-        include/Mag.h
-        src/Mag.cpp
-        include/Tehnologie.h
-        include/ArboreTehnologic.h
         src/ArboreTehnologic.cpp
         src/Tehnologie.cpp
+        include/Exceptii.h
+        src/Exceptii.cpp
 )
 
 add_executable(${MAIN_EXECUTABLE_NAME}
@@ -93,7 +99,7 @@ target_include_directories(${MAIN_LIBRARY_NAME} SYSTEM PRIVATE
 )
 
 target_link_libraries(${MAIN_LIBRARY_NAME} PUBLIC fmt::fmt-header-only nlohmann_json::nlohmann_json)
-target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE ${MAIN_LIBRARY_NAME})
+target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE $<LINK_LIBRARY:WHOLE_ARCHIVE,${MAIN_LIBRARY_NAME}>)
 
 install(TARGETS ${MAIN_EXECUTABLE_NAME} DESTINATION ${DESTINATION_DIR})
 install(TARGETS ${MAIN_LIBRARY_NAME} ARCHIVE DESTINATION lib)

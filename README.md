@@ -1,56 +1,56 @@
-# Map Fight 4X
+# Map Fight 
 
-Un joc de strategie turn-based (tip 4X) dezvoltat in C++, cu un puternic accent pe arhitectura orientata pe obiecte (OOP). Proiectul combina gestionarea resurselor, pozitionarea tactica pe o harta generata procedural si sisteme dinamice de lupta si vreme.
+**Map Fight** este un joc de strategie turn-based în consolă în care doi jucători conduc facțiuni distincte pe o hartă generată procedural, cu scopul de a-și dezvolta economia, a cerceta tehnologii și a elimina armata adversă.
 
-## Logica si Mecanicile Jocului
+---
 
-Jocul se desfasoara in runde, unde doi jucatori se infrunta pe o harta tip grila, controland factiuni complet diferite.
+## Cum funcționează jocul
 
-* Teren si Biomuri: Harta este generata in functie de biomul ales (Temperat, Vulcanic, Arctic, Arhipelag). Fiecare celula influenteaza lupta: Muntele ofera +10 Aparare dar costa 3 Puncte de Miscare (PM), Padurea ofera +5 Aparare, iar Apa este un obstacol natural.
-* Economie si Extindere: Jucatorii pornesc cu un buget de aur si un venit pe tura. Aurul este folosit pentru recrutarea de trupe noi sau pentru construirea de Mine pe munti. Minele aflate aproape de baza genereaza mai mult aur.
-* Sistem de Lupta & Experienta (XP): Atacurile sunt calculate folosind Distanta Manhattan. Orice unitate care ataca primeste puncte XP. La anumite praguri, unitatile sunt promovate (Recrut -> Veteran -> Elita), vindecandu-se si primind bonusuri permanente la daune.
-* Vreme Dinamica: La fiecare cateva ture, vremea se schimba. Ploaia incetineste miscarile, Ceata scade eficienta atacurilor la distanta (60%), iar Viscolul dubleaza costurile de deplasare.
-* Date Externe (JSON): Trupele factiunilor nu sunt hardcodate in cod. Statisticile lor (Viata, Atac, Raza, Cost) sunt incarcate dinamic din fisiere .json aflate in folderul "assets/".
+La începutul unei partide, jucătorii configurează:
+- **Biomul hărții:** Temperat, Vulcanic, Arctic sau Arhipelag (influențează distribuția terenului).
+- **Dimensiunea hărții:** între `5x5` și `20x20`.
+- **Facțiunile:** fiecare jucător își alege o facțiune cu unități și aur inițial proprii.
 
-## Exemplu de Rulare in Terminal
+### Mecanici principale
+- **Teren și hartă tactică:** Harta conține câmpii (`.`), păduri (`P`), munți (`^`), apă (`~`) și mine (`$`). Terenul influențează costul de deplasare și bonusul de apărare al unităților.
+- **Vreme dinamică:** Vremea se actualizează la începutul fiecărei runde și modifică eficiența atacurilor la distanță și costul de mișcare.
+- **Tipuri de unități:**
+  - **Soldat (`[S]`):** unitate de linie întâi, cu armură care reduce daunele primite.
+  - **Arcaș (`[A]`):** unitate de distanță, cu bonus de atac când lovește de la distanță optimă.
+  - **Mag (`[M]`):** unitate specială (necesită cercetarea tehnologiilor *Meditație* sau *Filozofie*), capabilă să vindece aliații răniți și să convertească unități inamice adiacente.
+  - Unitățile acumulează experiență (**XP**) în luptă și promovează automat prin ranguri (*Recrut* → *Veteran* → *Elită*).
+- **Economie și mine:** Fiecare facțiune primește venit în aur la final de rundă. Jucătorii pot construi mine pe munți (40 aur) dacă au o unitate aliată adiacentă, crescând permanent producția de aur.
+- **Arbore tehnologic:** Facțiunile pot cerceta tehnologii care acordă bonusuri de viață, atac sau rază trupelor și deblochează recrutarea și abilitățile Magilor.
+- **Condiție de victorie:** Partida se încheie când una dintre facțiuni rămâne fără unități în viață.
 
-Interfata grafica ruleaza direct in consola (CLI), redand starea vremii, statisticile armatelor si o harta tactica unde caracterele '1' si '2' reprezinta trupele celor doi jucatori.
-```text
-=== STARE JOC (Tura 4) ===
-[Vreme: Ploaie (Intensitate 1) | Coef. Atac Distanta: 0.85 | Penalizare Miscare: +1]
+---
+## Comenzi în timpul turei
 
-Armata Legiunea Demonica (Baza: (0, 0) | Aur: 170 | Orase: 1 | Scor: 530)
-  - Demon Mic [Recrut, XP:30, HP:90, ATK:25, Raza:1, Poz:(0, 0)]
-  - Succubus [Veteran, XP:60, HP:70, ATK:40, Raza:2, Poz:(1, 0)]
+În fiecare tură, jucătorul activ are acces la următorul meniu:
+1. **Afișează starea completă și harta tactică** (vreme, unități, resurse, progres cercetare)
+2. **Deplasează o unitate** (o dată pe tură, în limita punctelor de mișcare și a traseului accesibil)
+3. **Atacă o unitate inamică** (o dată pe tură, dacă ținta este în raza de atac)
+4. **Recrutează o unitate sau un Mag** în baza facțiunii
+5. **Construiește o mină** pe un munte controlat (40 aur)
+6. **Afișează clasamentul triburilor** după scorul de putere
+7. **Încheie tura** (la trecerea într-o rundă nouă se actualizează vremea, veniturile, cercetarea și acțiunile unităților)
+8. **Arbore Tehnologic** (vizualizare și pornire cercetare)
+9. **Abilități Mag** (vindecare aliat sau conversie inamic adiacent)
+0. **Ieșire din joc**
 
-Armata Clanul Piticilor (Baza: (7, 7) | Aur: 110 | Orase: 1 | Scor: 490)
-  - Tun Pitic [Recrut, XP:0, HP:80, ATK:50, Raza:4, Poz:(7, 6)]
+---
 
---- HARTA TACTICA (1 = Jucator 1, 2 = Jucator 2, . = Campie, P = Padure, M = Munte, ~ = Apa) ---
-  0 1 2 3 4 5 6 7 
-0 1 1 P P . . . . 
-1 . . . M . . . . 
-2 . . . . P . . . 
-3 . . . . . M . . 
-4 P P . . ~ . . . 
-5 . M . . ~ . . . 
-6 . . . . . P P 2 
-7 . . M . . . . 2 
+## Biblioteci externe utilizate
 
------------------------------------------
-TURA JUCATORULUI 1 - MENIU COMENZI:
-1. Afiseaza starea completa si harta tactica
-2. Plimba / Deplaseaza o unitate
-3. Ataca o unitate inamica
-4. Recruteaza o unitate noua in baza
-5. Construieste o mina pe munte (40 aur)
-6. Afiseaza clasamentul triburilor
-7. Incheie tura
-0. Iesire din joc
-Alege comanda:ows
-```
+Proiectul folosește următoarele biblioteci externe, descărcate și integrate automat prin `CMake FetchContent` (nu necesită instalare manuală):
 
-### Resurse
-- **fmt**: Biblioteca pentru formatarea textului în C++ - https://github.com/fmtlib/fmt
-- **nlohmann/json**: Biblioteca pentru parsarea și gestionarea fișierelor JSON în C++ - https://github.com/nlohmann/json
+- **[nlohmann/json](https://github.com/nlohmann/json)** — încărcarea și parsarea datelor de joc din fișiere JSON (facțiuni, statistici de unități, arbore tehnologic).
+- **[{fmt}](https://github.com/fmtlib/fmt)** — formatarea textului pentru mesajele de luptă, clasament și mesajele de eroare.
 
+---
+
+### Compilare și rulare din terminal
+
+```bash
+cmake -S . -B build
+cmake --build build

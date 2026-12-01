@@ -1,6 +1,15 @@
 {
   "unitati": [
-    { "nume": "Demon Mic", "viata": 90, "atac": 25, "raza": 1, "cost": 40 },
-    { "nume": "Succubus", "viata": 70, "atac": 35, "raza": 2, "cost": 70 }
-  ]
+    { "tip": "soldat", "nume": "Demon Mic", "viata": 90, "atac": 25, "raza": 1, "cost": 40, "armura": 4 },
+    { "tip": "arcas", "nume": "Succubus", "viata": 70, "atac": 35, "raza": 2, "cost": 70, "bonusPrecizie": 6 }
+  ],
+  "mag": {
+    "tip": "mag",
+    "nume": "Mag Demonic",
+    "viata": 80,
+    "atac": 15,
+    "raza": 2,
+    "cost": 60,
+    "putereVindecare": 25
+  }
 }

@@ -59,8 +59,8 @@ bool Harta::esteInInterior(const Punct2D<int>& p) const {
 char Harta::getSimbolTeren(TipTeren t) {
     switch (t) {
         case TipTeren::CAMPIE: return '.';
-        case TipTeren::PADURE: return 'P';
-        case TipTeren::MUNTE: return 'M';
+        case TipTeren::PADURE: return '#';
+        case TipTeren::MUNTE: return '^';
         case TipTeren::APA: return '~';
         default: return '?';
     }

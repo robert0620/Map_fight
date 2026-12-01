@@ -1,14 +1,13 @@
 #ifndef ARMATA_H
 #define ARMATA_H
 
+#include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
-#include <memory>
-#include <iostream>
-#include "Unitate.h"
-#include "Mag.h"
 #include "ArboreTehnologic.h"
 #include "Punct2D.h"
+#include "Unitate.h"
 
 class Armata {
 private:
@@ -27,8 +26,10 @@ private:
 public:
     Armata(const std::string& nume, const std::string& fisier, int aurInitial, const Punct2D<int>& coordBaza, int idFactiune = 1);
     Armata(const Armata& alta);
-    Armata& operator=(const Armata& alta);
+    Armata& operator=(Armata alta);
     ~Armata();
+
+    friend void swap(Armata& a, Armata& b) noexcept;
 
     bool incarcaTrupeInitiale();
     bool recruteazaUnitate(std::size_t indexSablon);
@@ -47,6 +48,7 @@ public:
 
     const std::string& getNume() const;
     int getAur() const;
+    int getCostMag() const;
     int getNumarOrase() const;
     void setIdFactiune(int idNou);
     const Punct2D<int>& getBaza() const;

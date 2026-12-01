@@ -1,5 +1,8 @@
 #include "Joc.h"
+#include "Exceptii.h"
+#include "Mag.h"
 #include <algorithm>
+#include <cctype>
 #include <fmt/core.h>
 
 Joc::Joc(const Harta& hartaJoc, const Vreme& vremeInitiala)
@@ -19,7 +22,7 @@ bool Joc::areUnitateInApropiere(std::size_t idxFactiune, const Punct2D<int>& p, 
     const Armata& armata = factiuni[idxFactiune];
     for (std::size_t i = 0; i < armata.getNumarUnitati(); ++i) {
         const Unitate& u = armata.getUnitate(i);
-        if (u.esteVie() && u.getPozitie().distantaManhattan(p) <= distantaMax) {
+        if (u.esteVie() && u.distantaManhattanFataDe(p) <= distantaMax) {
             return true;
         }
     }
@@ -33,75 +36,87 @@ void Joc::adaugaFactiune(const Armata& armataNoua) {
 }
 
 bool Joc::deplaseazaUnitate(std::size_t idxFactiune, std::size_t idxUnitate, const Punct2D<int>& destinatie) {
-    if (!suntIndiciValizi(idxFactiune, idxUnitate) || !harta.esteAccesibil(destinatie)) {
-        return false;
+    if (!suntIndiciValizi(idxFactiune, idxUnitate)) {
+        throw ExceptieActiuneInvalida("Deplasare", "index de factiune sau unitate invalid");
+    }
+    if (!harta.esteAccesibil(destinatie)) {
+        throw ExceptieActiuneInvalida("Deplasare", "destinatia este in afara hartii sau pe apa");
     }
 
     Unitate& u = factiuni[idxFactiune].getUnitate(idxUnitate);
     if (!u.sePoateDeplasa()) {
-        return false;
+        throw ExceptieActiuneInvalida("Deplasare", "unitatea s-a deplasat deja in aceasta tura");
     }
 
-    int distanta = u.getPozitie().distantaManhattan(destinatie);
+    int distanta = u.distantaManhattanFataDe(destinatie);
     int costTotal = distanta + harta.getCostMiscare(destinatie) + vreme.getCostSuplimentarMiscare();
     int pasiMaximiPermisi = 6 - harta.getCostMiscare(destinatie) - vreme.getCostSuplimentarMiscare();
 
-    if (costTotal <= 6 && harta.existaTraseuAccesibil(u.getPozitie(), destinatie, pasiMaximiPermisi)) {
-        u.setPozitie(destinatie);
-        u.marcheazaDeplasat();
-        std::cout << fmt::format(">> {} s-a deplasat la ({}, {}).\n", u.getNume(), destinatie.getX(), destinatie.getY());
-        return true;
+    if (costTotal > 6 || !harta.existaTraseuAccesibil(u.getPozitie(), destinatie, pasiMaximiPermisi)) {
+        throw ExceptieActiuneInvalida("Deplasare", "destinatia este prea departe sau traseul este blocat");
     }
-    return false;
+
+    u.deplaseazaLa(destinatie);
+    std::cout << fmt::format(">> {} s-a deplasat la ({}, {}).\n", u.getNume(), destinatie.getX(), destinatie.getY());
+    return true;
 }
 
 bool Joc::executaAtac(std::size_t idxAtacator, std::size_t idxUnitAtac, std::size_t idxTinta, std::size_t idxUnitTinta) {
     if (idxAtacator == idxTinta || !suntIndiciValizi(idxAtacator, idxUnitAtac) || !suntIndiciValizi(idxTinta, idxUnitTinta)) {
-        return false;
+        throw ExceptieActiuneInvalida("Atac", "atacator sau tinta invalida");
     }
 
     Unitate& atacator = factiuni[idxAtacator].getUnitate(idxUnitAtac);
     Unitate& tinta = factiuni[idxTinta].getUnitate(idxUnitTinta);
 
-    if (!atacator.poateActiona() || !tinta.esteVie()) {
-        return false;
+    if (!atacator.poateActiona()) {
+        throw ExceptieActiuneInvalida("Atac", "unitatea a actionat deja in aceasta tura");
+    }
+    if (!tinta.esteVie()) {
+        throw ExceptieActiuneInvalida("Atac", "unitatea tinta este deja invinsa");
+    }
+    if (!atacator.esteInRazaDeAtac(tinta)) {
+        throw ExceptieActiuneInvalida("Atac", "tinta nu se afla in raza de atac");
     }
 
-    int distanta = atacator.getPozitie().distantaManhattan(tinta.getPozitie());
-    if (distanta > atacator.getRaza()) {
-        return false;
-    }
-
-    int putere = atacator.calculeazaPutereAtac(vreme.getModificatorAtacDistanta());
+    int distanta = atacator.distantaManhattanFataDe(tinta.getPozitie());
+    int putere = atacator.calculeazaPutereAtac(vreme.getModificatorAtacDistanta(), distanta);
     int aparare = harta.getBonusAparare(tinta.getPozitie());
     int dauneFinale = std::max(5, putere - aparare);
 
+    int viataInainte = tinta.getViata();
     tinta.primesteDaune(dauneFinale);
+    int dauneReale = viataInainte - tinta.getViata();
+
     atacator.castigaXP(30);
     atacator.marcheazaActionat();
-    std::cout << fmt::format(">> {} a atacat {} provocand {} daune!\n", atacator.getNume(), tinta.getNume(), dauneFinale);
+    std::cout << fmt::format(">> {} a atacat {} provocand {} daune!\n", atacator.getNume(), tinta.getNume(), dauneReale);
     factiuni[idxTinta].curataArmata();
     return true;
 }
 
 bool Joc::construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieMunte) {
     if (idxFactiune >= factiuni.size()) {
-        return false;
+        throw ExceptieActiuneInvalida("Construire mina", "index factiune invalid");
     }
-    if (harta.getTeren(pozitieMunte) != TipTeren::MUNTE || harta.areMina(pozitieMunte)) {
-        return false;
+    if (harta.getTeren(pozitieMunte) != TipTeren::MUNTE) {
+        throw ExceptieActiuneInvalida("Construire mina", "terenul selectat nu este munte");
+    }
+    if (harta.areMina(pozitieMunte)) {
+        throw ExceptieActiuneInvalida("Construire mina", "exista deja o mina pe acest munte");
     }
     if (!areUnitateInApropiere(idxFactiune, pozitieMunte, 1)) {
-        return false;
+        throw ExceptieActiuneInvalida("Construire mina", "nu exista nicio unitate aliata langa munte");
     }
 
     Armata& factiune = factiuni[idxFactiune];
-    if (!factiune.cheltuieAur(40)) {
-        return false;
+    const int costMina = 40;
+    if (!factiune.cheltuieAur(costMina)) {
+        throw ExceptieResurseInsuficiente("Aur", costMina, factiune.getAur());
     }
 
     if (!harta.plaseazaMina(pozitieMunte)) {
-        return false;
+        throw ExceptieActiuneInvalida("Construire mina", "nu s-a putut plasa mina pe harta");
     }
 
     int distantaFataDeBaza = factiune.getBaza().distantaManhattan(pozitieMunte);
@@ -112,7 +127,7 @@ bool Joc::construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieM
 
 bool Joc::recruteazaInFactiune(std::size_t idxFactiune, std::size_t idxSablon) {
     if (idxFactiune >= factiuni.size()) {
-        return false;
+        throw ExceptieActiuneInvalida("Recrutare", "index factiune invalid");
     }
     if (factiuni[idxFactiune].recruteazaUnitate(idxSablon)) {
         std::size_t ultimIdx = factiuni[idxFactiune].getNumarUnitati() - 1;
@@ -125,7 +140,7 @@ bool Joc::recruteazaInFactiune(std::size_t idxFactiune, std::size_t idxSablon) {
 
 bool Joc::recruteazaMagInFactiune(std::size_t idxFactiune) {
     if (idxFactiune >= factiuni.size()) {
-        return false;
+        throw ExceptieActiuneInvalida("Recrutare Mag", "index factiune invalid");
     }
     if (factiuni[idxFactiune].recruteazaMag()) {
         std::size_t ultimIdx = factiuni[idxFactiune].getNumarUnitati() - 1;
@@ -138,29 +153,44 @@ bool Joc::recruteazaMagInFactiune(std::size_t idxFactiune) {
 
 bool Joc::incepeCercetareInFactiune(std::size_t idxFactiune, const std::string& idTech) {
     if (idxFactiune >= factiuni.size()) {
-        return false;
+        throw ExceptieActiuneInvalida("Cercetare", "index factiune invalid");
     }
-    return factiuni[idxFactiune].getArboreTehnologic().incepeCercetarea(idTech);
+    if (!factiuni[idxFactiune].getArboreTehnologic().incepeCercetarea(idTech)) {
+        throw ExceptieActiuneInvalida("Cercetare", "tehnologia nu poate fi cercetata acum (ID invalid sau cerinte neindeplinite)");
+    }
+    return true;
 }
 
 bool Joc::executaVindecareMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxAliat) {
     if (!suntIndiciValizi(idxFactiune, idxMag) || !suntIndiciValizi(idxFactiune, idxAliat) || idxMag == idxAliat) {
-        return false;
+        throw ExceptieActiuneInvalida("Vindecare Mag", "indici invalizi pentru vindecare");
     }
-    Unitate& mag = factiuni[idxFactiune].getUnitate(idxMag);
+    auto* magPtr = dynamic_cast<Mag*>(&factiuni[idxFactiune].getUnitate(idxMag));
+    if (!magPtr) {
+        throw ExceptieActiuneInvalida("Vindecare Mag", "unitatea selectata nu este un Mag");
+    }
     Unitate& aliat = factiuni[idxFactiune].getUnitate(idxAliat);
-    return mag.vindecaAliat(aliat);
+    if (!magPtr->vindeca(aliat)) {
+        throw ExceptieActiuneInvalida("Vindecare Mag", "magul a actionat deja, aliatul are HP maxim sau este prea departe");
+    }
+    return true;
 }
 
 bool Joc::executaConversieMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxInamic, std::size_t idxUnitInamica) {
     if (idxFactiune == idxInamic || !suntIndiciValizi(idxFactiune, idxMag) || !suntIndiciValizi(idxInamic, idxUnitInamica)) {
-        return false;
+        throw ExceptieActiuneInvalida("Conversie Mag", "indici invalizi pentru conversie");
     }
-    Unitate& mag = factiuni[idxFactiune].getUnitate(idxMag);
+    auto* magPtr = dynamic_cast<Mag*>(&factiuni[idxFactiune].getUnitate(idxMag));
+    if (!magPtr) {
+        throw ExceptieActiuneInvalida("Conversie Mag", "unitatea selectata nu este un Mag");
+    }
+    if (!factiuni[idxFactiune].getArboreTehnologic().areAbilitateConversie()) {
+        throw ExceptieResurseInsuficiente("Tehnologia TECH_FILOZOFIE pentru conversie");
+    }
     Unitate& tinta = factiuni[idxInamic].getUnitate(idxUnitInamica);
 
-    if (!mag.convertesteInamic(tinta)) {
-        return false;
+    if (!magPtr->converteste(tinta)) {
+        throw ExceptieActiuneInvalida("Conversie Mag", "magul a actionat deja sau tinta nu este adiacenta");
     }
 
     std::unique_ptr<Unitate> unitateConvertita = factiuni[idxInamic].extrageUnitate(idxUnitInamica);
@@ -204,11 +234,17 @@ int Joc::getCastigator() const {
 }
 
 const Armata& Joc::getFactiune(std::size_t idxFactiune) const {
-    return factiuni.at(idxFactiune);
+    if (idxFactiune >= factiuni.size()) {
+        throw ExceptieActiuneInvalida("Selectare factiune", "index factiune in afara limitelor");
+    }
+    return factiuni[idxFactiune];
 }
 
 Armata& Joc::getFactiune(std::size_t idxFactiune) {
-    return factiuni.at(idxFactiune);
+    if (idxFactiune >= factiuni.size()) {
+        throw ExceptieActiuneInvalida("Selectare factiune", "index factiune in afara limitelor");
+    }
+    return factiuni[idxFactiune];
 }
 
 void Joc::afiseazaClasament() const {
@@ -229,7 +265,7 @@ void Joc::afiseazaClasament() const {
 }
 
 void Joc::afiseazaHartaTactica() const {
-    std::cout << "\n--- HARTA TACTICA (1/M = Jucator 1, 2/W = Jucator 2, $ = Mina, . = Campie, P = Padure, M = Munte, ~ = Apa) ---\n  ";
+    std::cout << "\n--- HARTA TACTICA (MAJUSCULE = Jucator 1, minuscule = Jucator 2 | S=Soldat, A=Arcas, M=Mag | . Campie, # Padure, ^ Munte, ~ Apa, $ Mina) ---\n  ";
     for (int x = 0; x < harta.getLatime(); ++x) {
         std::cout << x << ' ';
     }
@@ -244,11 +280,16 @@ void Joc::afiseazaHartaTactica() const {
                 for (std::size_t uIdx = 0; uIdx < factiuni[f].getNumarUnitati(); ++uIdx) {
                     const Unitate& u = factiuni[f].getUnitate(uIdx);
                     if (u.esteVie() && u.getPozitie() == p) {
-                        if (u.esteMag()) {
-                            simbol = (f == 0) ? 'M' : 'W';
-                        } else {
-                            simbol = static_cast<char>('1' + f);
+                        std::string eticheta = u.getSimbolVisual();
+                        char litera = '?';
+                        if (eticheta.size() >= 2 && eticheta[0] == '[') {
+                            litera = eticheta[1];
+                        } else if (!eticheta.empty()) {
+                            litera = eticheta[0];
                         }
+                        unsigned char c = static_cast<unsigned char>(litera);
+                        simbol = (f == 0) ? static_cast<char>(std::toupper(c))
+                                          : static_cast<char>(std::tolower(c));
                     }
                 }
             }
@@ -260,6 +301,8 @@ void Joc::afiseazaHartaTactica() const {
 
 std::ostream& operator<<(std::ostream& os, const Joc& j) {
     os << "\n=== STARE JOC (Tura " << j.turaCurenta << ") ===\n";
+    os << "Unitati active: " << Unitate::getUnitatiActive()
+       << " | Total create: " << Unitate::getTotalUnitatiCreate() << "\n";
     os << j.vreme << "\n";
     os << j.harta;
     for (const auto& f : j.factiuni) {
