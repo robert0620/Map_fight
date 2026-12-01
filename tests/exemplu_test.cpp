@@ -14,6 +14,7 @@
 #include "Tehnologie.h"
 #include "Unitate.h"
 #include "Vreme.h"
+#include "Cavaler.h"
 
 #define TEST_ASSERT(expr)                                                            \
     if (!(expr)) {                                                                   \
@@ -47,6 +48,15 @@ int main() {
     TEST_ASSERT(verificaAfisare(mag));
     TEST_ASSERT(Unitate::getUnitatiActive() >= 4);
     TEST_ASSERT(Unitate::getTotalUnitatiCreate() >= 4);
+
+    Cavaler cav("Cavaler Test", 110, 24, 1, 55, Punct2D<int>(1, 2), 1, 8);
+    TEST_ASSERT(cav.getSimbolVisual() == "/>");
+    TEST_ASSERT(cav.calculeazaPutereAtac(1.0, 1) == 32);
+    TEST_ASSERT(cav.calculeazaPutereAtac(1.0, 2) == 24);
+    auto clonaCav = cav.cloneaza();
+    TEST_ASSERT(clonaCav != nullptr);
+    TEST_ASSERT(clonaCav->getViata() == cav.getViata());
+    TEST_ASSERT(verificaAfisare(cav));
 
     bool prinsDateInvalide = false;
     try {

@@ -76,6 +76,8 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         src/Tehnologie.cpp
         include/Exceptii.h
         src/Exceptii.cpp
+        include/Cavaler.h
+        src/Cavaler.cpp
 )
 
 add_executable(${MAIN_EXECUTABLE_NAME}

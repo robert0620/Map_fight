@@ -1,7 +1,8 @@
 {
   "unitati": [
     { "tip": "soldat", "nume": "Demon Mic", "viata": 90, "atac": 25, "raza": 1, "cost": 40, "armura": 4 },
-    { "tip": "arcas", "nume": "Succubus", "viata": 70, "atac": 35, "raza": 2, "cost": 70, "bonusPrecizie": 6 }
+    { "tip": "arcas", "nume": "Succubus", "viata": 70, "atac": 35, "raza": 2, "cost": 70, "bonusPrecizie": 6 },
+    { "tip": "cavaler", "nume": "Cavaler de Elita", "viata": 110, "atac": 24, "raza": 1, "cost": 55, "bonusSarja": 8 }
   ],
   "mag": {
     "tip": "mag",

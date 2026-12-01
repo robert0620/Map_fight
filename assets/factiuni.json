@@ -18,5 +18,14 @@
     "nume": "Hoarda Orcilor",
     "fisier": "assets/orcs.json",
     "aurInitial": 150
+  },
+  {
+    "tip": "cavaler",
+    "nume": "Cavaler de Elita",
+    "viata": 110,
+    "atac": 24,
+    "raza": 1,
+    "cost": 55,
+    "bonusSarja": 8
   }
 ]
