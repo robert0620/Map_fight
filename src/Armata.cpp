@@ -288,7 +288,7 @@ int Armata::calculeazaScorPutere() const {
     int scor = aur + (numarOrase * 100);
     for (const auto& u : unitati) {
         if (u) {
-            scor += u->getViata() + (u->getAtac() * 2);
+            scor += u->getViata() + (u->calculeazaPutereAtac(1.0, 1) * 2);
         }
     }
     return scor;

@@ -44,8 +44,9 @@ La începutul unei partide, jucătorii configurează:
 
 Proiectul folosește următoarele biblioteci externe, descărcate și integrate automat prin `CMake FetchContent` (nu necesită instalare manuală):
 
-- **[nlohmann/json](https://github.com/nlohmann/json)** — încărcarea și parsarea datelor de joc din fișiere JSON (facțiuni, statistici de unități, arbore tehnologic).
-- **[{fmt}](https://github.com/fmtlib/fmt)** — formatarea textului pentru mesajele de luptă, clasament și mesajele de eroare.
+## Biblioteci externe
+- [nlohmann/json](https://github.com/nlohmann/json) (`v3.11.3`) — parsare fișiere JSON (`nlohmann/json.hpp`, `nlohmann/json_fwd.hpp`)
+- [fmt](https://github.com/fmtlib/fmt) (`v11.1.2`) — formatare mesaje și excepții (`fmt/core.h`)
 
 ---
 
