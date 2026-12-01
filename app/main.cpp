@@ -256,12 +256,12 @@ int main() {
     Harta hartaJoc(dimensiune, dimensiune, selecteazaBiom(optBiom));
     Vreme vremeInitiala(TipVreme::SENIN, 1);
 
-    Punct2D<int> bazaJ1(0, 0);
-    Punct2D<int> bazaJ2(hartaJoc.getLatime() - 1, hartaJoc.getInaltime() - 1);
-
     Joc sesiune(hartaJoc, vremeInitiala);
 
     try {
+        Punct2D<int> bazaJ1(0, 0);
+        Punct2D<int> bazaJ2(hartaJoc.getLatime() - 1, hartaJoc.getInaltime() - 1);
+
         Armata armata1(nume1, fisier1, aur1, bazaJ1, 1);
         Armata armata2(nume2, fisier2, aur2, bazaJ2, 2);
 
