@@ -102,6 +102,24 @@ int main() {
     TEST_ASSERT(aIncarcata.getCostMag() > 0);
     TEST_ASSERT(verificaAfisare(aIncarcata));
 
+    Armata aDwarfs("Clanul Piticilor", "assets/dwarfs.json", 150, Punct2D<int>(0, 0), 1);
+    TEST_ASSERT(aDwarfs.incarcaTrupeInitiale());
+    TEST_ASSERT(aDwarfs.getNumarUnitati() == 3U);
+
+    const Unitate& catapulta = aDwarfs.getUnitate(2);
+    TEST_ASSERT(catapulta.getSimbolVisual() == "[C]");
+    TEST_ASSERT(catapulta.calculeazaPutereAtac(1.0, 2) > catapulta.calculeazaPutereAtac(1.0, 1));
+    TEST_ASSERT(verificaAfisare(catapulta));
+
+    auto clonaCatapulta = catapulta.cloneaza();
+    TEST_ASSERT(clonaCatapulta != nullptr);
+    TEST_ASSERT(clonaCatapulta->getSimbolVisual() == "[C]");
+    clonaCatapulta->primesteDaune(20);
+    TEST_ASSERT(clonaCatapulta->getViata() < catapulta.getViata());
+
+    TEST_ASSERT(aDwarfs.recruteazaUnitate(2));
+    TEST_ASSERT(aDwarfs.getNumarUnitati() == 4U);
+
     bool prinsResurseMag = false;
     try {
         aIncarcata.recruteazaMag();

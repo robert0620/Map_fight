@@ -1,7 +1,8 @@
 {
   "unitati": [
     { "tip": "soldat", "nume": "Miner Pitic", "viata": 120, "atac": 20, "raza": 1, "cost": 50, "armura": 8 },
-    { "tip": "arcas", "nume": "Tun Pitic", "viata": 80, "atac": 50, "raza": 4, "cost": 100, "bonusPrecizie": 10 }
+    { "tip": "arcas", "nume": "Tun Pitic", "viata": 80, "atac": 50, "raza": 4, "cost": 100, "bonusPrecizie": 10 },
+    { "tip": "catapulta", "nume": "Catapulta de Asediu", "viata": 85, "atac": 32, "raza": 3, "cost": 75, "bonusAsediu": 12 }
   ],
   "mag": {
     "tip": "mag",

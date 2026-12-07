@@ -78,6 +78,8 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         src/Exceptii.cpp
         include/Cavaler.h
         src/Cavaler.cpp
+        include/Catapulta.h
+        src/Catapulta.cpp
 )
 
 add_executable(${MAIN_EXECUTABLE_NAME}
