@@ -80,6 +80,8 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
         src/Cavaler.cpp
         include/Catapulta.h
         src/Catapulta.cpp
+        include/ConfigJoc.h
+        src/ConfigJoc.cpp
 )
 
 add_executable(${MAIN_EXECUTABLE_NAME}

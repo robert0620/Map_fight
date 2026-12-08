@@ -6,8 +6,13 @@
 #include <utility>
 #include <fmt/core.h>
 
-Joc::Joc(Harta  hartaJoc, const Vreme& vremeInitiala)
-    : harta(std::move(hartaJoc)), vreme(vremeInitiala), factiuni(), proprietariBaze(), turaCurenta(1) {}
+Joc::Joc(const Harta& hartaJoc, const Vreme& vremeInitiala, const std::string& fisierConfig)
+    : harta(hartaJoc),
+      vreme(vremeInitiala),
+      config(fisierConfig),
+      factiuni(),
+      proprietariBaze(),
+      turaCurenta(1) {}
 
 bool Joc::suntIndiciValizi(std::size_t idxFactiune, std::size_t idxUnitate) const {
     if (idxFactiune >= factiuni.size()) {
@@ -124,7 +129,7 @@ std::string Joc::deplaseazaUnitate(std::size_t idxFactiune, std::size_t idxUnita
     int costTraseu = harta.calculeazaCostTraseuMinim(u.getPozitie(), destinatie, pozitiiInamice);
     int costTotal = costTraseu + vreme.getCostSuplimentarMiscare();
 
-    if (costTraseu < 0 || costTotal > 6) {
+    if (costTraseu < 0 || costTotal > config.getBugetMiscare()) {
         throw ExceptieActiuneInvalida("Deplasare", "destinatia depaseste bugetul de miscare sau traseul este blocat");
     }
 
@@ -159,13 +164,13 @@ std::string Joc::executaAtac(std::size_t idxAtacator, std::size_t idxUnitAtac, s
     int distanta = atacator.distantaManhattanFataDe(tinta.getPozitie());
     int putere = atacator.calculeazaPutereAtac(vreme.getModificatorAtacDistanta(), distanta);
     int aparare = harta.getBonusAparare(tinta.getPozitie());
-    int dauneFinale = std::max(5, putere - aparare);
+    int dauneFinale = std::max(config.getDauneMinime(), putere - aparare);
 
     int viataInainte = tinta.getViata();
     tinta.primesteDaune(dauneFinale);
     int dauneReale = viataInainte - tinta.getViata();
 
-    atacator.castigaXP(30);
+    atacator.castigaXP(config.getXpAtac());
     atacator.marcheazaActionat();
     std::string mesaj = fmt::format(">> {} a atacat {} provocand {} daune!", atacator.getNume(), tinta.getNume(), dauneReale);
     factiuni[idxTinta].eliminaUnitatiInvinse();
@@ -187,7 +192,7 @@ void Joc::construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieM
     }
 
     Armata& factiune = factiuni[idxFactiune];
-    const int costMina = 40;
+    const int costMina = config.getCostMina();
     if (!factiune.cheltuieAur(costMina)) {
         throw ExceptieResurseInsuficiente("Aur", costMina, factiune.getAur());
     }
@@ -197,7 +202,9 @@ void Joc::construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieM
     }
 
     int distantaFataDeBaza = factiune.getBaza().distantaManhattan(pozitieMunte);
-    int bonus = (distantaFataDeBaza <= 5) ? 4 : 2;
+    int bonus = (distantaFataDeBaza <= config.getDistantaMinaApropiata())
+                    ? config.getBonusMinaApropiata()
+                    : config.getBonusMinaIndepartata();
     factiune.cresteProductieMinerit(bonus);
 }
 
@@ -256,7 +263,7 @@ void Joc::executaConversieMag(std::size_t idxFactiune, std::size_t idxMag, std::
     Unitate& tinta = factiuni[idxInamic].getUnitate(idxUnitInamica);
 
     if (!magPtr->converteste(tinta)) {
-        throw ExceptieActiuneInvalida("Conversie Mag", "magul a actionat deja sau tinta nu este adiacenta");
+        throw ExceptieActiuneInvalida("Conversie Mag", "magul a actionat sau s-a deplasat deja, ori tinta nu este adiacenta");
     }
 
     std::unique_ptr<Unitate> unitateConvertita = factiuni[idxInamic].extrageUnitate(idxUnitInamica);
@@ -269,7 +276,7 @@ std::vector<std::string> Joc::avanseazaTura() {
     vreme.actualizeaza(turaCurenta);
     for (auto& f : factiuni) {
         f.colecteazaVenit();
-        f.avanseazaCercetare(40);
+        f.avanseazaCercetare(config.getStiintaPeTura());
         f.reseteazaActiuniTrupe();
     }
     return evenimente;
@@ -279,7 +286,7 @@ bool Joc::esteJocTerminat() const {
     if (factiuni.size() < 2) {
         return false;
     }
-    if (getCastigatorPrinCucerire() != -1) {
+    if (getCastigatorPrinCucerire() != -1 || turaCurenta > config.getLimitaTure()) {
         return true;
     }
     int factiuniActive = 0;
@@ -296,11 +303,32 @@ int Joc::getCastigator() const {
     if (castigatorCucerire != -1) {
         return castigatorCucerire;
     }
+
+    int factiuniActive = 0;
+    int ultimActiv = -1;
     for (std::size_t i = 0; i < factiuni.size(); ++i) {
         if (factiuni[i].areUnitatiVii()) {
-            return static_cast<int>(i);
+            factiuniActive++;
+            ultimActiv = static_cast<int>(i);
         }
     }
+    if (factiuniActive == 1) {
+        return ultimActiv;
+    }
+
+    if (turaCurenta > config.getLimitaTure() && !factiuni.empty()) {
+        std::size_t idxMaxim = 0;
+        int scorMaxim = factiuni[0].calculeazaScorPutere();
+        for (std::size_t i = 1; i < factiuni.size(); ++i) {
+            int scor = factiuni[i].calculeazaScorPutere();
+            if (scor > scorMaxim) {
+                scorMaxim = scor;
+                idxMaxim = i;
+            }
+        }
+        return static_cast<int>(idxMaxim);
+    }
+
     return -1;
 }
 

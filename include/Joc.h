@@ -7,11 +7,13 @@
 #include "Armata.h"
 #include "Harta.h"
 #include "Vreme.h"
+#include "ConfigJoc.h"
 
 class Joc {
 private:
     Harta harta;
     Vreme vreme;
+    ConfigJoc config;
     std::vector<Armata> factiuni;
     std::vector<int> proprietariBaze;
     int turaCurenta;
@@ -25,7 +27,7 @@ private:
     int getCastigatorPrinCucerire() const;
 
 public:
-    Joc(Harta  hartaJoc, const Vreme& vremeInitiala);
+    Joc(const Harta& hartaJoc, const Vreme& vremeInitiala, const std::string& fisierConfig = "assets/config.json");
 
     void adaugaFactiune(const Armata& armataNoua);
     std::string deplaseazaUnitate(std::size_t idxFactiune, std::size_t idxUnitate, const Punct2D<int>& destinatie);

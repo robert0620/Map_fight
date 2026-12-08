@@ -1,0 +1,11 @@
+{
+  "buget_miscare": 6,
+  "daune_minime": 5,
+  "xp_atac": 30,
+  "cost_mina": 40,
+  "distanta_mina_apropiata": 5,
+  "bonus_mina_apropiata": 4,
+  "bonus_mina_indepartata": 2,
+  "stiinta_pe_tura": 40,
+  "limita_ture": 30
+}

@@ -16,6 +16,7 @@
 #include "Tehnologie.h"
 #include "Unitate.h"
 #include "Vreme.h"
+#include"ConfigJoc.h"
 
 #define TEST_ASSERT(expr)                                                            \
     if (!(expr)) {                                                                   \
@@ -57,6 +58,15 @@ int main() {
     // Regula distanta consistenta (Manhattan): Mag la (1,1) nu poate converti diagonal la (0,0)
     Soldat inamicDiagonal("Diagonal", 100, 20, 1, 40, Punct2D<int>(0, 0), 2, 5);
     TEST_ASSERT(!mag.converteste(inamicDiagonal));
+
+    // Echilibrare Mag: nu poate converti dupa deplasare in aceeasi tura, iar tinta convertita nu poate actiona imediat
+    Soldat inamicAdiacent("Adiacent", 100, 20, 1, 40, Punct2D<int>(2, 2), 2, 5);
+    mag.deplaseazaLa(Punct2D<int>(2, 1));
+    TEST_ASSERT(!mag.converteste(inamicAdiacent));
+    mag.reseteazaActiuniTura();
+    TEST_ASSERT(mag.converteste(inamicAdiacent));
+    TEST_ASSERT(inamicAdiacent.getIdJucator() == mag.getIdJucator());
+    TEST_ASSERT(!inamicAdiacent.poateActiona());
 
     Cavaler cav("Cavaler Test", 110, 24, 1, 55, Punct2D<int>(1, 2), 1, 8);
     TEST_ASSERT(cav.getSimbolVisual() == "/>");
@@ -239,6 +249,19 @@ int main() {
         vremeSimulare.actualizeaza(tura);
         TEST_ASSERT(1 + vremeSimulare.getCostSuplimentarMiscare() <= 6);
     }
+
+    ConfigJoc cfg("assets/config.json");
+    TEST_ASSERT(cfg.getBugetMiscare() == 6);
+    TEST_ASSERT(cfg.getLimitaTure() == 30);
+    TEST_ASSERT(verificaAfisare(cfg));
+
+    bool prinsConfigInvalid = false;
+    try {
+        ConfigJoc cfgInvalid("assets/config_inexistent.json");
+    } catch (const ExceptieDateJoc&) {
+        prinsConfigInvalid = true;
+    }
+    TEST_ASSERT(prinsConfigInvalid);
 
     // Regula Dijkstra: (0,0) -> (1,0) [Campie: 1] -> (2,0) [Padure: 2] = cost total 3
     TEST_ASSERT(harta.getTeren(Punct2D<int>(2, 0)) == TipTeren::PADURE);

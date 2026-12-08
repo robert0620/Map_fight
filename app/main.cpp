@@ -39,6 +39,20 @@ static bool citesteSizeT(std::size_t& valoare) {
     }
 }
 
+static bool citesteCoordonate(int& x, int& y) {
+    return citesteInt(x) && citesteInt(y);
+}
+
+static std::size_t gasesteUnitateLa(const Armata& armata, const Punct2D<int>& poz, const std::string& context) {
+    for (std::size_t i = 0; i < armata.getNumarUnitati(); ++i) {
+        const Unitate& u = armata.getUnitate(i);
+        if (u.esteVie() && u.getPozitie() == poz) {
+            return i;
+        }
+    }
+    throw ExceptieActiuneInvalida(context, "nu exista nicio unitate a acestei factiuni la coordonatele introduse");
+}
+
 static nlohmann::json incarcaListaFactiuni(const std::string& caleFisier) {
     std::ifstream fisier(caleFisier);
     if (!fisier.is_open()) {
@@ -107,37 +121,43 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     break;
                 }
                 case 2: {
-                    std::size_t idxUnitate = 0;
-                    int x = 0;
-                    int y = 0;
-                    std::cout << "Indexul unitatii tale (incepand de la 0): ";
-                    if (!citesteSizeT(idxUnitate)) {
+                    int sx = 0;
+                    int sy = 0;
+                    int dx = 0;
+                    int dy = 0;
+                    std::cout << "Coordonatele unitatii tale X si Y (ex: 0 0): ";
+                    if (!citesteCoordonate(sx, sy)) {
                         jocActiv = false;
                         break;
                     }
-                    std::cout << "Coordonata destinatie X si Y (ex: 1 2): ";
-                    if (!citesteInt(x) || !citesteInt(y)) {
+                    std::cout << "Coordonata destinatie X si Y (ex: 1 1): ";
+                    if (!citesteCoordonate(dx, dy)) {
                         jocActiv = false;
                         break;
                     }
-                    std::cout << sesiune.deplaseazaUnitate(jucatorActiv, idxUnitate, Punct2D<int>(x, y)) << "\n";
+                    std::size_t idxUnitate = gasesteUnitateLa(sesiune.getFactiune(jucatorActiv), Punct2D<int>(sx, sy), "Deplasare");
+                    std::cout << sesiune.deplaseazaUnitate(jucatorActiv, idxUnitate, Punct2D<int>(dx, dy)) << "\n";
                     sesiune.afiseazaHartaTactica();
                     break;
                 }
                 case 3: {
-                    std::size_t idxUnitProprie = 0;
-                    std::size_t idxUnitInamica = 0;
+                    int ax = 0;
+                    int ay = 0;
+                    int tx = 0;
+                    int ty = 0;
                     std::size_t inamic = (jucatorActiv == 0) ? 1 : 0;
-                    std::cout << "Indexul unitatii tale care ataca: ";
-                    if (!citesteSizeT(idxUnitProprie)) {
+                    std::cout << "Coordonatele unitatii tale care ataca X si Y: ";
+                    if (!citesteCoordonate(ax, ay)) {
                         jocActiv = false;
                         break;
                     }
-                    std::cout << "Indexul unitatii inamice tinta: ";
-                    if (!citesteSizeT(idxUnitInamica)) {
+                    std::cout << "Coordonatele unitatii inamice tinta X si Y: ";
+                    if (!citesteCoordonate(tx, ty)) {
                         jocActiv = false;
                         break;
                     }
+                    std::size_t idxUnitProprie = gasesteUnitateLa(sesiune.getFactiune(jucatorActiv), Punct2D<int>(ax, ay), "Atac");
+                    std::size_t idxUnitInamica = gasesteUnitateLa(sesiune.getFactiune(inamic), Punct2D<int>(tx, ty), "Atac");
                     std::cout << sesiune.executaAtac(jucatorActiv, idxUnitProprie, inamic, idxUnitInamica) << "\n";
                     break;
                 }
@@ -208,12 +228,14 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                 }
                 case 9: {
                     std::size_t inamicIdx = (jucatorActiv == 0) ? 1 : 0;
-                    std::size_t idxMag = 0;
-                    std::cout << "Indexul Magului din armata ta: ";
-                    if (!citesteSizeT(idxMag)) {
+                    int mx = 0;
+                    int my = 0;
+                    std::cout << "Coordonatele Magului din armata ta X si Y: ";
+                    if (!citesteCoordonate(mx, my)) {
                         jocActiv = false;
                         break;
                     }
+                    std::size_t idxMag = gasesteUnitateLa(sesiune.getFactiune(jucatorActiv), Punct2D<int>(mx, my), "Abilitate Mag");
                     std::cout << "1. Vindeca o unitate aliata ranita\n2. Converteste o unitate inamica adiacenta (necesita TECH_FILOZOFIE)\nOptiune: ";
                     int actiuneMag = 0;
                     if (!citesteInt(actiuneMag)) {
@@ -222,21 +244,25 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     }
 
                     if (actiuneMag == 1) {
-                        std::size_t idxAliat = 0;
-                        std::cout << "Indexul unitatii aliate pe care vrei sa o vindeci: ";
-                        if (!citesteSizeT(idxAliat)) {
+                        int ax = 0;
+                        int ay = 0;
+                        std::cout << "Coordonatele unitatii aliate de vindecat X si Y: ";
+                        if (!citesteCoordonate(ax, ay)) {
                             jocActiv = false;
                             break;
                         }
+                        std::size_t idxAliat = gasesteUnitateLa(sesiune.getFactiune(jucatorActiv), Punct2D<int>(ax, ay), "Vindecare Mag");
                         sesiune.executaVindecareMag(jucatorActiv, idxMag, idxAliat);
                         std::cout << ">> Unitatea aliata a fost vindecata!\n";
                     } else if (actiuneMag == 2) {
-                        std::size_t idxInamic = 0;
-                        std::cout << "Indexul unitatii inamice adiacente: ";
-                        if (!citesteSizeT(idxInamic)) {
+                        int tx = 0;
+                        int ty = 0;
+                        std::cout << "Coordonatele unitatii inamice adiacente X si Y: ";
+                        if (!citesteCoordonate(tx, ty)) {
                             jocActiv = false;
                             break;
                         }
+                        std::size_t idxInamic = gasesteUnitateLa(sesiune.getFactiune(inamicIdx), Punct2D<int>(tx, ty), "Conversie Mag");
                         sesiune.executaConversieMag(jucatorActiv, idxMag, inamicIdx, idxInamic);
                         std::cout << ">> Unitatea inamica a fost convertita si mutata in armata ta!\n";
                     }

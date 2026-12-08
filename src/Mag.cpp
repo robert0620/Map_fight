@@ -62,7 +62,7 @@ bool Mag::vindeca(Unitate& aliat) {
 }
 
 bool Mag::converteste(Unitate& inamic) {
-    if (!conversieActiva || !poateActiona() || !inamic.esteVie() || esteAliatCu(inamic)) {
+    if (!conversieActiva || !poateActiona() || !sePoateDeplasa() || !inamic.esteVie() || esteAliatCu(inamic)) {
         return false;
     }
 
@@ -71,6 +71,7 @@ bool Mag::converteste(Unitate& inamic) {
     }
 
     inamic.schimbaFactiune(getIdJucator());
+    inamic.marcheazaActionat();
     marcheazaActionat();
     return true;
 }
