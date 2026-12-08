@@ -1,9 +1,9 @@
 #ifndef HARTA_H
 #define HARTA_H
 
-#include <vector>
-#include <string>
 #include <iostream>
+#include <string>
+#include <vector>
 #include "Punct2D.h"
 
 enum class TipTeren { CAMPIE, PADURE, MUNTE, APA };
@@ -29,7 +29,13 @@ public:
     int getBonusAparare(const Punct2D<int>& p) const;
     int getCostMiscare(const Punct2D<int>& p) const;
     bool esteAccesibil(const Punct2D<int>& p) const;
-    bool existaTraseuAccesibil(const Punct2D<int>& start, const Punct2D<int>& destinatie, int pasiMaximi) const;
+    int calculeazaCostTraseuMinim(const Punct2D<int>& start,
+                                  const Punct2D<int>& destinatie,
+                                  const std::vector<Punct2D<int>>& celuleBlocate = {}) const;
+    bool existaTraseuAccesibil(const Punct2D<int>& start,
+                               const Punct2D<int>& destinatie,
+                               int bugetMiscare,
+                               const std::vector<Punct2D<int>>& celuleBlocate = {}) const;
 
     bool areMina(const Punct2D<int>& p) const;
     bool plaseazaMina(const Punct2D<int>& p);

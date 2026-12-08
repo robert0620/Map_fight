@@ -2,6 +2,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <nlohmann/json.hpp>
 #include "ArboreTehnologic.h"
 #include "Arcas.h"
 #include "Armata.h"
@@ -35,22 +36,31 @@ int main() {
     Soldat s("Soldat", 100, 20, 1, 50, p1, 1, 5);
     s.primesteDaune(30);
     TEST_ASSERT(s.getViata() == 75);
+    TEST_ASSERT(s.getSimbolVisual() == "[S]");
+    TEST_ASSERT(s.getLiteraHarta() == 'S');
     TEST_ASSERT(verificaAfisare(s));
 
     Arcas arcas("Arcas Test", 85, 24, 3, 45, Punct2D<int>(0, 2), 1, 6);
     TEST_ASSERT(arcas.calculeazaPutereAtac(1.0, 2) > arcas.calculeazaPutereAtac(1.0, 1));
+    TEST_ASSERT(arcas.getLiteraHarta() == 'A');
     TEST_ASSERT(verificaAfisare(arcas));
 
-    Mag mag("Mag Test", 80, 15, 2, 60, Punct2D<int>(1, 1), 1, 25, false);
+    Mag mag("Mag Test", 80, 15, 2, 60, Punct2D<int>(1, 1), 1, 25, true);
     auto clonaMag = mag.cloneaza();
     TEST_ASSERT(clonaMag != nullptr);
     TEST_ASSERT(clonaMag->getViata() == mag.getViata());
+    TEST_ASSERT(mag.getLiteraHarta() == 'M');
     TEST_ASSERT(verificaAfisare(mag));
     TEST_ASSERT(Unitate::getUnitatiActive() >= 4);
     TEST_ASSERT(Unitate::getTotalUnitatiCreate() >= 4);
 
+    // Regula distanta consistenta (Manhattan): Mag la (1,1) nu poate converti diagonal la (0,0)
+    Soldat inamicDiagonal("Diagonal", 100, 20, 1, 40, Punct2D<int>(0, 0), 2, 5);
+    TEST_ASSERT(!mag.converteste(inamicDiagonal));
+
     Cavaler cav("Cavaler Test", 110, 24, 1, 55, Punct2D<int>(1, 2), 1, 8);
     TEST_ASSERT(cav.getSimbolVisual() == "/>");
+    TEST_ASSERT(cav.getLiteraHarta() == 'K');
     TEST_ASSERT(cav.calculeazaPutereAtac(1.0, 1) == 32);
     TEST_ASSERT(cav.calculeazaPutereAtac(1.0, 2) == 24);
     auto clonaCav = cav.cloneaza();
@@ -73,6 +83,36 @@ int main() {
         prinsUnitateInvalida = true;
     }
     TEST_ASSERT(prinsUnitateInvalida);
+
+    bool prinsTipNecunoscut = false;
+    try {
+        nlohmann::json jsonTipInvalid = {
+            {"tip", "dragon"},
+            {"nume", "Dragon Test"},
+            {"viata", 100},
+            {"atac", 25},
+            {"raza", 1},
+            {"cost", 60}
+        };
+        auto uInvalida = Unitate::creeazaDinJson(jsonTipInvalid, p1, 1);
+        (void)uInvalida;
+    } catch (const ExceptieDateJoc&) {
+        prinsTipNecunoscut = true;
+    }
+    TEST_ASSERT(prinsTipNecunoscut);
+
+    bool prinsCampLipsa = false;
+    try {
+        nlohmann::json jsonIncomplet = {
+            {"tip", "soldat"},
+            {"nume", "Soldat Incomplet"}
+        };
+        auto uIncompleta = Unitate::creeazaDinJson(jsonIncomplet, p1, 1);
+        (void)uIncompleta;
+    } catch (const ExceptieDateJoc&) {
+        prinsCampLipsa = true;
+    }
+    TEST_ASSERT(prinsCampLipsa);
 
     Tehnologie techTest("TECH_TEST", "Test", 40);
     TEST_ASSERT(verificaAfisare(techTest));
@@ -97,17 +137,25 @@ int main() {
     TEST_ASSERT(s.getViataMaxima() == viataMaxDupaPrimaEchipare);
 
     Armata aIncarcata("Legiunea Test", "assets/demons.json", 150, Punct2D<int>(0, 0), 1);
-    TEST_ASSERT(aIncarcata.incarcaTrupeInitiale());
+    aIncarcata.incarcaTrupeInitiale();
     TEST_ASSERT(aIncarcata.getNumarUnitati() == 3U);
-    TEST_ASSERT(aIncarcata.getCostMag() > 0);
+    TEST_ASSERT(aIncarcata.getNumarSabloane() == 4U);
+    TEST_ASSERT(aIncarcata.sablonNecesitaTehnologie(3));
+    TEST_ASSERT(aIncarcata.getSablon(3).getCost() > 0);
     TEST_ASSERT(verificaAfisare(aIncarcata));
 
-    Armata aDwarfs("Clanul Piticilor", "assets/dwarfs.json", 150, Punct2D<int>(0, 0), 1);
-    TEST_ASSERT(aDwarfs.incarcaTrupeInitiale());
+    Armata aOrcs("Hoarda Orcilor", "assets/orcs.json", 150, Punct2D<int>(0, 0), 1);
+    aOrcs.incarcaTrupeInitiale();
+    TEST_ASSERT(aOrcs.getNumarUnitati() == 3U);
+    TEST_ASSERT(aOrcs.getUnitate(0).getNume() == "Orc Razboinic");
+
+    Armata aDwarfs("Clanul Piticilor", "assets/dwarfs.json", 200, Punct2D<int>(0, 0), 1);
+    aDwarfs.incarcaTrupeInitiale();
     TEST_ASSERT(aDwarfs.getNumarUnitati() == 3U);
 
     const Unitate& catapulta = aDwarfs.getUnitate(2);
     TEST_ASSERT(catapulta.getSimbolVisual() == "[C]");
+    TEST_ASSERT(catapulta.getLiteraHarta() == 'C');
     TEST_ASSERT(catapulta.calculeazaPutereAtac(1.0, 2) > catapulta.calculeazaPutereAtac(1.0, 1));
     TEST_ASSERT(verificaAfisare(catapulta));
 
@@ -117,12 +165,39 @@ int main() {
     clonaCatapulta->primesteDaune(20);
     TEST_ASSERT(clonaCatapulta->getViata() < catapulta.getViata());
 
-    TEST_ASSERT(aDwarfs.recruteazaUnitate(2));
-    TEST_ASSERT(aDwarfs.getNumarUnitati() == 4U);
+    // Regula Polytopia 1: nu se poate recruta cat timp baza (0, 0) este ocupata
+    bool prinsBazaOcupata = false;
+    try {
+        aDwarfs.recruteazaUnitate(2);
+    } catch (const ExceptieActiuneInvalida&) {
+        prinsBazaOcupata = true;
+    }
+    TEST_ASSERT(prinsBazaOcupata);
 
+    // Eliberam baza (0, 0) -> acum recrutarea trebuie sa reuseasca
+    aDwarfs.getUnitate(0).deplaseazaLa(Punct2D<int>(1, 0));
+    aDwarfs.recruteazaUnitate(2);
+    TEST_ASSERT(aDwarfs.getNumarUnitati() == 4U);
+    TEST_ASSERT(aDwarfs.aRecrutatInTuraCurenta());
+
+    // Regula Polytopia 2: o singura recrutare pe tura, chiar daca baza se elibereaza din nou
+    aDwarfs.getUnitate(3).deplaseazaLa(Punct2D<int>(1, 1));
+    bool prinsADouaRecrutare = false;
+    try {
+        aDwarfs.recruteazaUnitate(0);
+    } catch (const ExceptieActiuneInvalida&) {
+        prinsADouaRecrutare = true;
+    }
+    TEST_ASSERT(prinsADouaRecrutare);
+
+    // La resetarea turei se poate recruta din nou
+    aDwarfs.reseteazaActiuniTrupe();
+    TEST_ASSERT(!aDwarfs.aRecrutatInTuraCurenta());
+
+    // Sablonul 3 (Mag) necesita tehnologie
     bool prinsResurseMag = false;
     try {
-        aIncarcata.recruteazaMag();
+        aIncarcata.recruteazaUnitate(3);
     } catch (const ExceptieResurseInsuficiente&) {
         prinsResurseMag = true;
     }
@@ -158,6 +233,19 @@ int main() {
     TEST_ASSERT(verificaAfisare(harta));
     TEST_ASSERT(verificaAfisare(vreme));
 
+    // Regula Vreme: pe orice tura (1..50), o unitate trebuie sa poata face cel putin un pas pe campie (cost 1)
+    Vreme vremeSimulare(TipVreme::SENIN, 1);
+    for (int tura = 1; tura <= 50; ++tura) {
+        vremeSimulare.actualizeaza(tura);
+        TEST_ASSERT(1 + vremeSimulare.getCostSuplimentarMiscare() <= 6);
+    }
+
+    // Regula Dijkstra: (0,0) -> (1,0) [Campie: 1] -> (2,0) [Padure: 2] = cost total 3
+    TEST_ASSERT(harta.getTeren(Punct2D<int>(2, 0)) == TipTeren::PADURE);
+    TEST_ASSERT(harta.calculeazaCostTraseuMinim(Punct2D<int>(0, 0), Punct2D<int>(2, 0)) == 3);
+    TEST_ASSERT(!harta.existaTraseuAccesibil(Punct2D<int>(0, 0), Punct2D<int>(2, 0), 2));
+    TEST_ASSERT(harta.existaTraseuAccesibil(Punct2D<int>(0, 0), Punct2D<int>(2, 0), 3));
+
     Joc joc(harta, vreme);
 
     Armata a1("Imperiul 1", "assets/demons.json", 200, Punct2D<int>(0, 0), 1);
@@ -168,9 +256,21 @@ int main() {
 
     joc.adaugaFactiune(a1);
     joc.adaugaFactiune(a2);
+    TEST_ASSERT(joc.getFactiune(0).getUnitate(0).getIdJucator() == 0);
+    TEST_ASSERT(joc.getFactiune(1).getUnitate(0).getIdJucator() == 1);
     TEST_ASSERT(verificaAfisare(joc));
 
-    TEST_ASSERT(joc.executaAtac(0, 0, 1, 0) == true);
+    // Nu te poti deplasa pe un tile ocupat de alta unitate
+    bool prinsTileOcupat = false;
+    try {
+        joc.deplaseazaUnitate(0, 0, Punct2D<int>(1, 0));
+    } catch (const ExceptieActiuneInvalida&) {
+        prinsTileOcupat = true;
+    }
+    TEST_ASSERT(prinsTileOcupat);
+
+    joc.executaAtac(0, 0, 1, 0);
+    TEST_ASSERT(joc.getFactiune(1).getUnitate(0).getViata() < 100);
 
     bool prinsAlDoileaAtac = false;
     try {
@@ -181,7 +281,9 @@ int main() {
     TEST_ASSERT(prinsAlDoileaAtac);
 
     joc.getFactiune(0).getUnitate(0).primesteDaune(30);
-    TEST_ASSERT(joc.executaVindecareMag(0, 1, 0) == true);
+    int viataRanit = joc.getFactiune(0).getUnitate(0).getViata();
+    joc.executaVindecareMag(0, 1, 0);
+    TEST_ASSERT(joc.getFactiune(0).getUnitate(0).getViata() > viataRanit);
 
     bool prinsNonMag = false;
     try {
@@ -194,7 +296,9 @@ int main() {
     Punct2D<int> pozMunte(3, 4);
     joc.getFactiune(0).adaugaUnitate(std::make_unique<Soldat>("Miner", 100, 10, 1, 30, pozMunte, 1, 3));
 
-    TEST_ASSERT(joc.construiesteMina(0, pozMunte) == true);
+    int aurInainteMina = joc.getFactiune(0).getAur();
+    joc.construiesteMina(0, pozMunte);
+    TEST_ASSERT(joc.getFactiune(0).getAur() == aurInainteMina - 40);
 
     bool prinsADouaMina = false;
     try {
@@ -206,6 +310,59 @@ int main() {
 
     joc.avanseazaTura();
     TEST_ASSERT(!joc.esteJocTerminat());
+
+    // Regula Polytopia la traseu: inamicul pe (1,0) forteaza ocolire de la cost 3 la cost 5
+    TEST_ASSERT(harta.calculeazaCostTraseuMinim(Punct2D<int>(0, 0), Punct2D<int>(2, 0), {Punct2D<int>(1, 0)}) == 5);
+
+    // Regula Domination (stil Polytopia): asediu 1 tura + blocare de catre inamici vs. trecere prin aliati
+    Joc jocCucerire(harta, vreme);
+    Armata cuceritor("Cuceritor", "assets/orcs.json", 150, Punct2D<int>(0, 0), 1);
+    Armata aparator("Aparator", "assets/elves.json", 150, Punct2D<int>(2, 1), 2);
+    cuceritor.adaugaUnitate(std::make_unique<Soldat>("Orc Atacator", 130, 28, 1, 45, Punct2D<int>(0, 0), 1, 3));
+    cuceritor.adaugaUnitate(std::make_unique<Soldat>("Orc Aliat", 130, 28, 1, 45, Punct2D<int>(1, 0), 1, 3));
+    aparator.adaugaUnitate(std::make_unique<Arcas>("Arcas Retras", 85, 24, 2, 45, Punct2D<int>(2, 2), 2, 8));
+
+    jocCucerire.adaugaFactiune(cuceritor);
+    jocCucerire.adaugaFactiune(aparator);
+    TEST_ASSERT(!jocCucerire.esteJocTerminat());
+
+    // Unitatea 0 trece prin aliatul de pe (1,0) ca sa ajunga pe baza inamica (2,1)
+    jocCucerire.deplaseazaUnitate(0, 0, Punct2D<int>(2, 1));
+    TEST_ASSERT(jocCucerire.getFactiune(0).getUnitate(0).getPozitie() == Punct2D<int>(2, 1));
+    // Asediul a inceput, dar jocul NU s-a terminat inca (aparatorul are 1 tura de reactie)
+    TEST_ASSERT(!jocCucerire.esteJocTerminat());
+
+    // Daca unitatea ramane vie pe baza inamica pana la avansarea turei, baza este cucerita
+    jocCucerire.avanseazaTura();
+    TEST_ASSERT(jocCucerire.getFactiune(1).areUnitatiVii());
+    TEST_ASSERT(jocCucerire.esteJocTerminat());
+    TEST_ASSERT(jocCucerire.getCastigator() == 0);
+
+    bool prinsRecrutareBazaCucerita = false;
+    try {
+        jocCucerire.recruteazaInFactiune(1, 0);
+    } catch (const ExceptieActiuneInvalida&) {
+        prinsRecrutareBazaCucerita = true;
+    }
+    TEST_ASSERT(prinsRecrutareBazaCucerita);
+
+    // Inamicii blocheaza complet iesirea din coltul (0,0) daca ocupa (1,0) si (0,1)
+    Joc jocBlocat(harta, vreme);
+    Armata blocat("Blocat", "assets/orcs.json", 150, Punct2D<int>(0, 0), 1);
+    Armata gardieni("Gardieni", "assets/dwarfs.json", 150, Punct2D<int>(5, 5), 2);
+    blocat.adaugaUnitate(std::make_unique<Soldat>("Izolat", 100, 20, 1, 40, Punct2D<int>(0, 0), 1, 3));
+    gardieni.adaugaUnitate(std::make_unique<Soldat>("Gardian 1", 100, 20, 1, 40, Punct2D<int>(1, 0), 2, 3));
+    gardieni.adaugaUnitate(std::make_unique<Soldat>("Gardian 2", 100, 20, 1, 40, Punct2D<int>(0, 1), 2, 3));
+    jocBlocat.adaugaFactiune(blocat);
+    jocBlocat.adaugaFactiune(gardieni);
+
+    bool prinsTraseuBlocatInamici = false;
+    try {
+        jocBlocat.deplaseazaUnitate(0, 0, Punct2D<int>(2, 0));
+    } catch (const ExceptieActiuneInvalida&) {
+        prinsTraseuBlocatInamici = true;
+    }
+    TEST_ASSERT(prinsTraseuBlocatInamici);
 
     std::cout << "Toate testele de regresie si reguli de joc au trecut cu succes!\n";
     return 0;

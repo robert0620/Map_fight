@@ -29,12 +29,12 @@ Unitate::Unitate(const std::string& numeInit, int viataInit, int atacInit, int r
       bonusRazaAplicat(0),
       deplasatInTura(false),
       actionatInTura(false) {
-        if (nume.empty() || viata <= 0 || atac < 0 || raza < 1 || cost < 0) {
-            throw ExceptieDateJoc("Unitate", "statistici invalide la initializarea unitatii");
-        }
-        ++totalUnitatiCreate;
-        ++unitatiActive;
+    if (nume.empty() || viata <= 0 || atac < 0 || raza < 1 || cost < 0) {
+        throw ExceptieDateJoc("Unitate", "statistici invalide la initializarea unitatii");
     }
+    ++totalUnitatiCreate;
+    ++unitatiActive;
+}
 
 Unitate::Unitate(const Unitate& alta)
     : nume(alta.nume),
@@ -66,19 +66,37 @@ bool Unitate::inregistreazaTip(const std::string& tip, CreatorUnitate creator) {
 }
 
 std::unique_ptr<Unitate> Unitate::creeazaDinJson(const nlohmann::json& date, const Punct2D<int>& poz, int idJucatorInit) {
-    if (!date.is_object() || !date.contains("tip") || !date.contains("nume") ||
-        !date.contains("viata") || !date.contains("atac") || !date.contains("raza") || !date.contains("cost")) {
-        return nullptr;
+    if (!date.is_object()) {
+        throw ExceptieDateJoc("Unitate", "datele unitatii nu sunt un obiect JSON valid");
+    }
+
+    static const std::string campuriObligatorii[] = {"tip", "nume", "viata", "atac", "raza", "cost"};
+    for (const auto& camp : campuriObligatorii) {
+        if (!date.contains(camp)) {
+            throw ExceptieDateJoc("Unitate", "lipseste campul obligatoriu '" + camp + "'");
+        }
+    }
+
+    if (!date.at("tip").is_string()) {
+        throw ExceptieDateJoc("Unitate", "campul 'tip' trebuie sa fie sir de caractere");
     }
 
     const std::string tip = date.at("tip").get<std::string>();
     const auto& registru = getRegistru();
     auto it = registru.find(tip);
     if (it == registru.end()) {
-        return nullptr;
+        throw ExceptieDateJoc("Unitate", "tip de unitate necunoscut: '" + tip + "'");
     }
 
-    return it->second(date, poz, idJucatorInit);
+    try {
+        auto unitate = it->second(date, poz, idJucatorInit);
+        if (!unitate) {
+            throw ExceptieDateJoc("Unitate", "creatorul nu a putut construi tipul '" + tip + "'");
+        }
+        return unitate;
+    } catch (const nlohmann::json::exception& e) {
+        throw ExceptieDateJoc("Unitate", std::string("eroare la parsarea campurilor JSON: ") + e.what());
+    }
 }
 
 int Unitate::getTotalUnitatiCreate() {
@@ -156,6 +174,10 @@ bool Unitate::sePoateDeplasa() const {
 
 bool Unitate::poateActiona() const {
     return esteVie() && !actionatInTura;
+}
+
+void Unitate::seteazaPozitie(const Punct2D<int>& nouaPoz) {
+    pozitie = nouaPoz;
 }
 
 void Unitate::deplaseazaLa(const Punct2D<int>& nouaPoz) {
@@ -237,6 +259,10 @@ int Unitate::calculeazaPutereAtac(double modificatorVreme, int distantaTinta) co
 
 std::string Unitate::getSimbolVisual() const {
     return simbolVisual();
+}
+
+char Unitate::getLiteraHarta() const {
+    return literaHarta();
 }
 
 std::ostream& operator<<(std::ostream& os, const Unitate& u) {

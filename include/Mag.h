@@ -18,6 +18,7 @@ protected:
     int calculeazaDauneSpecifice(double modificatorVreme, int distantaTinta) const override;
     int ajusteazaDaunePrimite(int daune) const override;
     std::string simbolVisual() const override;
+    char literaHarta() const override;
     void afiseazaDetalii(std::ostream& os) const override;
 
 public:

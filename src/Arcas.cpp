@@ -48,6 +48,10 @@ std::string Arcas::simbolVisual() const {
     return "[A]";
 }
 
+char Arcas::literaHarta() const {
+    return 'A';
+}
+
 void Arcas::afiseazaDetalii(std::ostream& os) const {
     os << " [Tip:Arcas, Precizie:+" << bonusPrecizie << "]";
 }

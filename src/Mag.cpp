@@ -52,9 +52,7 @@ bool Mag::vindeca(Unitate& aliat) {
         return false;
     }
 
-    int dx = std::abs(getPozitie().getX() - aliat.getPozitie().getX());
-    int dy = std::abs(getPozitie().getY() - aliat.getPozitie().getY());
-    if (dx > getRaza() || dy > getRaza() || aliat.esteLaViataMaxima()) {
+    if (distantaManhattanFataDe(aliat.getPozitie()) > getRaza() || aliat.esteLaViataMaxima()) {
         return false;
     }
 
@@ -68,9 +66,7 @@ bool Mag::converteste(Unitate& inamic) {
         return false;
     }
 
-    int dx = std::abs(getPozitie().getX() - inamic.getPozitie().getX());
-    int dy = std::abs(getPozitie().getY() - inamic.getPozitie().getY());
-    if (dx > 1 || dy > 1) {
+    if (distantaManhattanFataDe(inamic.getPozitie()) > 1) {
         return false;
     }
 
@@ -91,6 +87,10 @@ int Mag::ajusteazaDaunePrimite(int daune) const {
 
 std::string Mag::simbolVisual() const {
     return "[M]";
+}
+
+char Mag::literaHarta() const {
+    return 'M';
 }
 
 void Mag::afiseazaDetalii(std::ostream& os) const {

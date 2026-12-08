@@ -41,8 +41,11 @@ int Soldat::ajusteazaDaunePrimite(int daune) const {
 }
 
 std::string Soldat::simbolVisual() const {
-    return "[S]1"
-           "";
+    return "[S]";
+}
+
+char Soldat::literaHarta() const {
+    return 'S';
 }
 
 void Soldat::afiseazaDetalii(std::ostream& os) const {

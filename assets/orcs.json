@@ -1,16 +1,16 @@
 {
   "unitati": [
-    { "tip": "arcas", "nume": "Arcas Elfic", "viata": 85, "atac": 24, "raza": 2, "cost": 45, "bonusPrecizie": 8 },
-    { "tip": "soldat", "nume": "Gardianul Padurii", "viata": 115, "atac": 18, "raza": 1, "cost": 55, "armura": 7 },
-    { "tip": "mag", "nume": "Vrajitor Silvan", "viata": 75, "atac": 28, "raza": 3, "cost": 70, "putereVindecare": 20 }
+    { "tip": "soldat", "nume": "Orc Razboinic", "viata": 130, "atac": 28, "raza": 1, "cost": 45, "armura": 3 },
+    { "tip": "arcas", "nume": "Aruncator de Sulite", "viata": 85, "atac": 32, "raza": 2, "cost": 55, "bonusPrecizie": 4 },
+    { "tip": "cavaler", "nume": "Calaret pe Lup", "viata": 115, "atac": 26, "raza": 1, "cost": 65, "bonusSarja": 10 }
   ],
   "mag": {
     "tip": "mag",
-    "nume": "Mag Elves",
-    "viata": 80,
-    "atac": 15,
+    "nume": "Saman Orc",
+    "viata": 90,
+    "atac": 18,
     "raza": 2,
-    "cost": 60,
-    "putereVindecare": 25
+    "cost": 65,
+    "putereVindecare": 20
   }
 }

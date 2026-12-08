@@ -1,6 +1,7 @@
 #include "Harta.h"
+#include <functional>
+#include <limits>
 #include <queue>
-#include <cmath>
 
 Harta::Harta(int latime, int inaltime, TipBiom biomAles)
     : latime(latime),
@@ -109,45 +110,82 @@ bool Harta::esteAccesibil(const Punct2D<int>& p) const {
     return esteInInterior(p) && getTeren(p) != TipTeren::APA;
 }
 
-bool Harta::existaTraseuAccesibil(const Punct2D<int>& start, const Punct2D<int>& destinatie, int pasiMaximi) const {
-    if (!esteAccesibil(start) || !esteAccesibil(destinatie) || pasiMaximi <= 0) {
-        return false;
+int Harta::calculeazaCostTraseuMinim(const Punct2D<int>& start,
+                                     const Punct2D<int>& destinatie,
+                                     const std::vector<Punct2D<int>>& celuleBlocate) const {
+    if (!esteAccesibil(start) || !esteAccesibil(destinatie)) {
+        return -1;
     }
     if (start == destinatie) {
-        return true;
+        return 0;
     }
 
-    std::vector<std::vector<int>> dist(inaltime, std::vector<int>(latime, -1));
-    std::queue<Punct2D<int>> coada;
+    std::vector<std::vector<bool>> blocat(inaltime, std::vector<bool>(latime, false));
+    for (const auto& p : celuleBlocate) {
+        if (esteInInterior(p)) {
+            blocat[p.getY()][p.getX()] = true;
+        }
+    }
+    if (blocat[destinatie.getY()][destinatie.getX()]) {
+        return -1;
+    }
 
-    coada.push(start);
+    struct NodTraseu {
+        int cost;
+        int x;
+        int y;
+
+        bool operator>(const NodTraseu& alt) const {
+            return cost > alt.cost;
+        }
+    };
+
+    const int INF = std::numeric_limits<int>::max();
+    std::vector<std::vector<int>> dist(inaltime, std::vector<int>(latime, INF));
+    std::priority_queue<NodTraseu, std::vector<NodTraseu>, std::greater<NodTraseu>> pq;
+
     dist[start.getY()][start.getX()] = 0;
+    pq.push({0, start.getX(), start.getY()});
 
     const int dx[4] = {1, -1, 0, 0};
     const int dy[4] = {0, 0, 1, -1};
 
-    while (!coada.empty()) {
-        Punct2D<int> curent = coada.front();
-        coada.pop();
+    while (!pq.empty()) {
+        NodTraseu curent = pq.top();
+        pq.pop();
 
-        int dCurent = dist[curent.getY()][curent.getX()];
-        if (curent == destinatie) {
-            return dCurent <= pasiMaximi;
-        }
-        if (dCurent >= pasiMaximi) {
+        if (curent.cost > dist[curent.y][curent.x]) {
             continue;
+        }
+        if (curent.x == destinatie.getX() && curent.y == destinatie.getY()) {
+            return curent.cost;
         }
 
         for (int dir = 0; dir < 4; ++dir) {
-            Punct2D<int> vecin(curent.getX() + dx[dir], curent.getY() + dy[dir]);
-            if (esteAccesibil(vecin) && dist[vecin.getY()][vecin.getX()] == -1) {
-                dist[vecin.getY()][vecin.getX()] = dCurent + 1;
-                coada.push(vecin);
+            Punct2D<int> vecin(curent.x + dx[dir], curent.y + dy[dir]);
+            if (!esteAccesibil(vecin) || blocat[vecin.getY()][vecin.getX()]) {
+                continue;
+            }
+            int costNou = curent.cost + getCostMiscare(vecin);
+            if (costNou < dist[vecin.getY()][vecin.getX()]) {
+                dist[vecin.getY()][vecin.getX()] = costNou;
+                pq.push({costNou, vecin.getX(), vecin.getY()});
             }
         }
     }
 
-    return false;
+    return -1;
+}
+
+bool Harta::existaTraseuAccesibil(const Punct2D<int>& start,
+                                  const Punct2D<int>& destinatie,
+                                  int bugetMiscare,
+                                  const std::vector<Punct2D<int>>& celuleBlocate) const {
+    if (bugetMiscare <= 0) {
+        return false;
+    }
+    int costMinim = calculeazaCostTraseuMinim(start, destinatie, celuleBlocate);
+    return costMinim >= 0 && costMinim <= bugetMiscare;
 }
 
 bool Harta::areMina(const Punct2D<int>& p) const {

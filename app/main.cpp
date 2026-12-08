@@ -1,6 +1,7 @@
 #include <exception>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <nlohmann/json.hpp>
 #include "ArboreTehnologic.h"
@@ -11,6 +12,32 @@
 #include "Punct2D.h"
 #include "Unitate.h"
 #include "Vreme.h"
+
+static bool citesteInt(int& valoare) {
+    while (!(std::cin >> valoare)) {
+        if (std::cin.eof()) {
+            return false;
+        }
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << ">> Valoare invalida. Introdu un numar intreg: ";
+    }
+    return true;
+}
+
+static bool citesteSizeT(std::size_t& valoare) {
+    int temp = 0;
+    while (true) {
+        if (!citesteInt(temp)) {
+            return false;
+        }
+        if (temp >= 0) {
+            valoare = static_cast<std::size_t>(temp);
+            return true;
+        }
+        std::cout << ">> Valoare invalida. Introdu un numar nenegativ: ";
+    }
+}
 
 static nlohmann::json incarcaListaFactiuni(const std::string& caleFisier) {
     std::ifstream fisier(caleFisier);
@@ -57,7 +84,7 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
         std::cout << "1. Afiseaza starea completa si harta tactica\n";
         std::cout << "2. Deplaseaza o unitate (1 data / tura)\n";
         std::cout << "3. Ataca o unitate inamica (1 data / tura)\n";
-        std::cout << "4. Recruteaza o unitate sau un Mag in baza\n";
+        std::cout << "4. Recruteaza o unitate in baza (1 data / tura)\n";
         std::cout << "5. Construieste o mina pe munte controlat (40 aur)\n";
         std::cout << "6. Afiseaza clasamentul triburilor\n";
         std::cout << "7. Incheie tura\n";
@@ -67,7 +94,7 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
         std::cout << "Alege comanda: ";
 
         int comanda = 0;
-        if (!(std::cin >> comanda)) {
+        if (!citesteInt(comanda)) {
             break;
         }
 
@@ -84,10 +111,16 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     int x = 0;
                     int y = 0;
                     std::cout << "Indexul unitatii tale (incepand de la 0): ";
-                    std::cin >> idxUnitate;
+                    if (!citesteSizeT(idxUnitate)) {
+                        jocActiv = false;
+                        break;
+                    }
                     std::cout << "Coordonata destinatie X si Y (ex: 1 2): ";
-                    std::cin >> x >> y;
-                    sesiune.deplaseazaUnitate(jucatorActiv, idxUnitate, Punct2D<int>(x, y));
+                    if (!citesteInt(x) || !citesteInt(y)) {
+                        jocActiv = false;
+                        break;
+                    }
+                    std::cout << sesiune.deplaseazaUnitate(jucatorActiv, idxUnitate, Punct2D<int>(x, y)) << "\n";
                     sesiune.afiseazaHartaTactica();
                     break;
                 }
@@ -96,33 +129,49 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     std::size_t idxUnitInamica = 0;
                     std::size_t inamic = (jucatorActiv == 0) ? 1 : 0;
                     std::cout << "Indexul unitatii tale care ataca: ";
-                    std::cin >> idxUnitProprie;
+                    if (!citesteSizeT(idxUnitProprie)) {
+                        jocActiv = false;
+                        break;
+                    }
                     std::cout << "Indexul unitatii inamice tinta: ";
-                    std::cin >> idxUnitInamica;
-                    sesiune.executaAtac(jucatorActiv, idxUnitProprie, inamic, idxUnitInamica);
+                    if (!citesteSizeT(idxUnitInamica)) {
+                        jocActiv = false;
+                        break;
+                    }
+                    std::cout << sesiune.executaAtac(jucatorActiv, idxUnitProprie, inamic, idxUnitInamica) << "\n";
                     break;
                 }
                 case 4: {
-                    std::size_t tipSablon = 0;
-                    int costMag = sesiune.getFactiune(jucatorActiv).getCostMag();
-                    std::cout << "Alege tipul de unitate (0, 1, 2 pentru sabloane sau 3 pentru Mag - "
-                              << costMag << " aur, necesita Meditatie/Filozofie): ";
-                    std::cin >> tipSablon;
-                    if (tipSablon == 3) {
-                        sesiune.recruteazaMagInFactiune(jucatorActiv);
-                    } else {
-                        sesiune.recruteazaInFactiune(jucatorActiv, tipSablon);
+                    const Armata& armataActiva = sesiune.getFactiune(jucatorActiv);
+                    std::cout << "Sabloane disponibile pentru recrutare (Aur: " << armataActiva.getAur() << "):\n";
+                    for (std::size_t i = 0; i < armataActiva.getNumarSabloane(); ++i) {
+                        const Unitate& sablon = armataActiva.getSablon(i);
+                        std::cout << "  [" << i << "] " << sablon.getSimbolVisual() << " "
+                                  << sablon.getNume() << " - " << sablon.getCost() << " aur";
+                        if (armataActiva.sablonNecesitaTehnologie(i)) {
+                            std::cout << " (necesita TECH_MEDITATIE / TECH_FILOZOFIE)";
+                        }
+                        std::cout << "\n";
                     }
+                    std::size_t tipSablon = 0;
+                    std::cout << "Alege indexul sablonului: ";
+                    if (!citesteSizeT(tipSablon)) {
+                        jocActiv = false;
+                        break;
+                    }
+                    std::cout << sesiune.recruteazaInFactiune(jucatorActiv, tipSablon) << "\n";
                     break;
                 }
                 case 5: {
                     int mx = 0;
                     int my = 0;
                     std::cout << "Coordonatele muntelui X si Y (ex: 3 4): ";
-                    std::cin >> mx >> my;
-                    if (sesiune.construiesteMina(jucatorActiv, Punct2D<int>(mx, my))) {
-                        std::cout << ">> Mina a fost construita cu succes! Productia de aur a crescut.\n";
+                    if (!citesteInt(mx) || !citesteInt(my)) {
+                        jocActiv = false;
+                        break;
                     }
+                    sesiune.construiesteMina(jucatorActiv, Punct2D<int>(mx, my));
+                    std::cout << ">> Mina a fost construita cu succes! Productia de aur a crescut.\n";
                     break;
                 }
                 case 6: {
@@ -132,7 +181,9 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                 case 7: {
                     jucatorActiv = (jucatorActiv == 0) ? 1 : 0;
                     if (jucatorActiv == 0) {
-                        sesiune.avanseazaTura();
+                        for (const auto& ev : sesiune.avanseazaTura()) {
+                            std::cout << ev << "\n";
+                        }
                         std::cout << ">> O noua runda a inceput! Vremea, cercetarea, actiunile si veniturile au fost actualizate.\n";
                     } else {
                         std::cout << ">> Tura a trecut la Jucatorul 2.\n";
@@ -145,7 +196,10 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     arbore.afiseazaTehnologiiDisponibile();
                     std::cout << "Introdu ID-ul tehnologiei de cercetat (ex: TECH_CATARARE sau 0 pentru anulare): ";
                     std::string idTech;
-                    std::cin >> idTech;
+                    if (!(std::cin >> idTech)) {
+                        jocActiv = false;
+                        break;
+                    }
                     if (idTech != "0") {
                         sesiune.incepeCercetareInFactiune(jucatorActiv, idTech);
                         std::cout << ">> Cercetarea pentru " << idTech << " a inceput si va avansa la fiecare runda!\n";
@@ -156,21 +210,33 @@ static void ruleazaBuclaJoc(Joc& sesiune) {
                     std::size_t inamicIdx = (jucatorActiv == 0) ? 1 : 0;
                     std::size_t idxMag = 0;
                     std::cout << "Indexul Magului din armata ta: ";
-                    std::cin >> idxMag;
+                    if (!citesteSizeT(idxMag)) {
+                        jocActiv = false;
+                        break;
+                    }
                     std::cout << "1. Vindeca o unitate aliata ranita\n2. Converteste o unitate inamica adiacenta (necesita TECH_FILOZOFIE)\nOptiune: ";
                     int actiuneMag = 0;
-                    std::cin >> actiuneMag;
+                    if (!citesteInt(actiuneMag)) {
+                        jocActiv = false;
+                        break;
+                    }
 
                     if (actiuneMag == 1) {
                         std::size_t idxAliat = 0;
                         std::cout << "Indexul unitatii aliate pe care vrei sa o vindeci: ";
-                        std::cin >> idxAliat;
+                        if (!citesteSizeT(idxAliat)) {
+                            jocActiv = false;
+                            break;
+                        }
                         sesiune.executaVindecareMag(jucatorActiv, idxMag, idxAliat);
                         std::cout << ">> Unitatea aliata a fost vindecata!\n";
                     } else if (actiuneMag == 2) {
                         std::size_t idxInamic = 0;
                         std::cout << "Indexul unitatii inamice adiacente: ";
-                        std::cin >> idxInamic;
+                        if (!citesteSizeT(idxInamic)) {
+                            jocActiv = false;
+                            break;
+                        }
                         sesiune.executaConversieMag(jucatorActiv, idxMag, inamicIdx, idxInamic);
                         std::cout << ">> Unitatea inamica a fost convertita si mutata in armata ta!\n";
                     }
@@ -215,13 +281,13 @@ int main() {
     std::cout << "Alege tipul de biom:\n";
     std::cout << "1. Temperat\n2. Vulcanic\n3. Arctic\n4. Arhipelag\nOptiune biom: ";
     int optBiom = 1;
-    if (!(std::cin >> optBiom)) {
+    if (!citesteInt(optBiom)) {
         optBiom = 1;
     }
 
     std::cout << "Introdu dimensiunea hartii (intre 5 si 20): ";
     int dimensiune = 8;
-    if (!(std::cin >> dimensiune) || dimensiune < 5 || dimensiune > 20) {
+    if (!citesteInt(dimensiune) || dimensiune < 5 || dimensiune > 20) {
         dimensiune = 8;
     }
 
@@ -232,13 +298,13 @@ int main() {
 
     std::cout << "Alege factiunea pentru Jucatorul 1 (1-" << factiuni.size() << "): ";
     std::size_t optJ1 = 1;
-    if (!(std::cin >> optJ1) || optJ1 < 1 || optJ1 > factiuni.size()) {
+    if (!citesteSizeT(optJ1) || optJ1 < 1 || optJ1 > factiuni.size()) {
         optJ1 = 1;
     }
 
     std::cout << "Alege factiunea pentru Jucatorul 2 (1-" << factiuni.size() << "): ";
     std::size_t optJ2 = (factiuni.size() >= 2) ? 2 : 1;
-    if (!(std::cin >> optJ2) || optJ2 < 1 || optJ2 > factiuni.size()) {
+    if (!citesteSizeT(optJ2) || optJ2 < 1 || optJ2 > factiuni.size()) {
         optJ2 = (factiuni.size() >= 2) ? 2 : 1;
     }
 
@@ -262,8 +328,8 @@ int main() {
         Punct2D<int> bazaJ1(0, 0);
         Punct2D<int> bazaJ2(hartaJoc.getLatime() - 1, hartaJoc.getInaltime() - 1);
 
-        Armata armata1(nume1, fisier1, aur1, bazaJ1, 1);
-        Armata armata2(nume2, fisier2, aur2, bazaJ2, 2);
+        Armata armata1(nume1, fisier1, aur1, bazaJ1, 0);
+        Armata armata2(nume2, fisier2, aur2, bazaJ2, 1);
 
         armata1.incarcaTrupeInitiale();
         armata2.incarcaTrupeInitiale();

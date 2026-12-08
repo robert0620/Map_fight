@@ -47,6 +47,7 @@ protected:
     virtual int calculeazaDauneSpecifice(double modificatorVreme, int distantaTinta) const = 0;
     virtual int ajusteazaDaunePrimite(int daune) const = 0;
     virtual std::string simbolVisual() const = 0;
+    virtual char literaHarta() const = 0;
     virtual void afiseazaDetalii(std::ostream& os) const = 0;
 
 public:
@@ -79,6 +80,7 @@ public:
     bool sePoateDeplasa() const;
     bool poateActiona() const;
 
+    void seteazaPozitie(const Punct2D<int>& nouaPoz);
     void deplaseazaLa(const Punct2D<int>& nouaPoz);
     void schimbaFactiune(int idNou);
     void marcheazaActionat();
@@ -90,6 +92,7 @@ public:
     void castigaXP(int cantitate);
     int calculeazaPutereAtac(double modificatorVreme, int distantaTinta = 1) const;
     std::string getSimbolVisual() const;
+    char getLiteraHarta() const;
 
     friend std::ostream& operator<<(std::ostream& os, const Unitate& u);
 };

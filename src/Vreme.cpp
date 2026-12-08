@@ -1,8 +1,10 @@
 #include "Vreme.h"
+#include <algorithm>
 #include <fmt/core.h>
 
 Vreme::Vreme(TipVreme stareInitiala, int intensitateInitiala)
-    : stareCurenta(stareInitiala), intensitate(intensitateInitiala) {}
+    : stareCurenta(stareInitiala),
+      intensitate(std::clamp(intensitateInitiala, 1, 3)) {}
 
 double Vreme::calculeazaMultiplicatorBaza() const {
     switch (stareCurenta) {
@@ -26,7 +28,7 @@ double Vreme::getModificatorAtacDistanta() const {
 
 int Vreme::getCostSuplimentarMiscare() const {
     if (stareCurenta == TipVreme::VISCOL) {
-        return 2 * intensitate;
+        return intensitate;
     }
     if (stareCurenta == TipVreme::PLOAIE) {
         return 1;

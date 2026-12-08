@@ -45,6 +45,10 @@ std::string Catapulta::simbolVisual() const {
     return "[C]";
 }
 
+char Catapulta::literaHarta() const {
+    return 'C';
+}
+
 void Catapulta::afiseazaDetalii(std::ostream& os) const {
     os << " [Tip:Catapulta, Asediu:+" << bonusAsediu << "]";
 }

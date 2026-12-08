@@ -43,6 +43,10 @@ std::string Cavaler::simbolVisual() const {
     return "/>";
 }
 
+char Cavaler::literaHarta() const {
+    return 'K';
+}
+
 void Cavaler::afiseazaDetalii(std::ostream& os) const {
     os << " [Tip:Cavaler, Sarja:+" << bonusSarja << "]";
 }

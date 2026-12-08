@@ -1,11 +1,11 @@
 #ifndef JOC_H
 #define JOC_H
 
-#include <vector>
-#include <string>
 #include <iostream>
-#include "Harta.h"
+#include <string>
+#include <vector>
 #include "Armata.h"
+#include "Harta.h"
 #include "Vreme.h"
 
 class Joc {
@@ -13,26 +13,31 @@ private:
     Harta harta;
     Vreme vreme;
     std::vector<Armata> factiuni;
+    std::vector<int> proprietariBaze;
     int turaCurenta;
 
     bool suntIndiciValizi(std::size_t idxFactiune, std::size_t idxUnitate) const;
     bool areUnitateInApropiere(std::size_t idxFactiune, const Punct2D<int>& p, int distantaMax) const;
+    bool estePozitieOcupata(const Punct2D<int>& p) const;
+    std::vector<Punct2D<int>> colecteazaPozitiiInamice(std::size_t idxFactiune) const;
+    std::string verificaAsediuBaza(std::size_t idxFactiune, const Punct2D<int>& pozitie) const;
+    std::vector<std::string> actualizeazaCuceririBaze();
+    int getCastigatorPrinCucerire() const;
 
 public:
-    Joc(const Harta& hartaJoc, const Vreme& vremeInitiala);
+    Joc(Harta  hartaJoc, const Vreme& vremeInitiala);
 
     void adaugaFactiune(const Armata& armataNoua);
-    bool deplaseazaUnitate(std::size_t idxFactiune, std::size_t idxUnitate, const Punct2D<int>& destinatie);
-    bool executaAtac(std::size_t idxAtacator, std::size_t idxUnitAtac, std::size_t idxTinta, std::size_t idxUnitTinta);
-    bool construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieMunte);
-    bool recruteazaInFactiune(std::size_t idxFactiune, std::size_t idxSablon);
-    bool recruteazaMagInFactiune(std::size_t idxFactiune);
+    std::string deplaseazaUnitate(std::size_t idxFactiune, std::size_t idxUnitate, const Punct2D<int>& destinatie);
+    std::string executaAtac(std::size_t idxAtacator, std::size_t idxUnitAtac, std::size_t idxTinta, std::size_t idxUnitTinta);
+    void construiesteMina(std::size_t idxFactiune, const Punct2D<int>& pozitieMunte);
+    std::string recruteazaInFactiune(std::size_t idxFactiune, std::size_t idxSablon);
+    std::vector<std::string> avanseazaTura();
 
-    bool incepeCercetareInFactiune(std::size_t idxFactiune, const std::string& idTech);
-    bool executaVindecareMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxAliat);
-    bool executaConversieMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxInamic, std::size_t idxUnitInamica);
+    void incepeCercetareInFactiune(std::size_t idxFactiune, const std::string& idTech);
+    void executaVindecareMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxAliat);
+    void executaConversieMag(std::size_t idxFactiune, std::size_t idxMag, std::size_t idxInamic, std::size_t idxUnitInamica);
 
-    void avanseazaTura();
     bool esteJocTerminat() const;
     int getCastigator() const;
 
